@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DURIT 9:16 master assembly (ffmpeg) — rev4 (compact cut). Run: python3 -I build.py <workdir>"""
+"""DURIT 9:16 master assembly (ffmpeg) — rev5 (27.3s final track). Run: python3 -I build.py <workdir>"""
 import subprocess, sys, os
 
 W = sys.argv[1]
@@ -24,17 +24,17 @@ CRUSH = 'colorlevels=rimin=0.15:gimin=0.15:bimin=0.15'                          
 
 # id, clip, in, edit_dur, ext(overlap into next), speed, extra
 SEGS = [
-    ('S1A', 'c01', 1.60, 1.4, 0.00, 1.00, {'fadein': 0.2, 'cropbot': True}),
+    ('S1A', 'c01', 1.60, 2.0, 0.00, 1.00, {'fadein': 0.2, 'padbot': True}),
     ('S1B', 'c02', 1.10, 0.6, 0.15, 1.10, {}),
-    ('S1C', 'c04', 2.20, 0.5, 0.00, 1.00, {}),
+    ('S1C', 'c04', 2.20, 0.7, 0.00, 1.00, {}),
     ('S2A', 'c03', 1.50, 1.4, 0.00, 1.00, {}),                       # LED on ~0.9s, cut 0.5s later
     ('S2C', 'c06', 1.20, 2.4, 0.00, 1.00, {}),
     ('S3A', 'c07', 0.04, 2.65, 0.20, 0.95, {'interp': True, 'wave': True, 'dark': True}),
     ('S3B', 'c09', 1.20, 2.5, 0.00, 1.00, {}),
     ('S4A', 'c08', 0.65, 1.4, 0.00, 1.00, {}),                       # blue->red at ~0.5s
     ('S4B', 'c11', 0.20, 3.5, 0.00, 1.30, {'zoom': (1.05, 1.10), 'zoomy': 'bottom', 'dark': True}),
-    ('S5A', 'c13', 1.10, 1.3, 0.25, 1.00, {'hud': True}),
-    ('S5B', 'c12', 1.40, 2.2, 0.25, 1.00, {}),
+    ('S5A', 'c13', 0.90, 1.9, 0.25, 1.00, {'hud': True}),
+    ('S5B', 'c12', 0.85, 2.8, 0.25, 1.00, {}),
     ('S6A', 'c15', 1.10, 2.5, 0.00, 1.00, {'crush': True}),
     ('S6B', 'c16', 0.60, 3.0, 0.00, 1.00, {'zoom': (1.02, 1.00), 'endshrink': True}),
 ]
@@ -52,6 +52,8 @@ for sid, clip, tin, dur, ext, spd, x in SEGS:
     v = f'[0:v]{DELOGO},setpts=(PTS-STARTPTS)/{spd}'
     v += f',{INTERP}' if x.get('interp') else f',fps={FPS}'
     v += ',scale=1080:1920:flags=lanczos,setsar=1'
+    if x.get('padbot'):
+        v += ',crop=1080:1640:0:0,pad=1080:1920:0:0:color=0x080909'
     if x.get('cropbot'):
         v += ',crop=iw*0.85:ih*0.85:(iw-ow)/2:0,scale=1080:1920:flags=lanczos'
     if x.get('dark'):
@@ -65,6 +67,9 @@ for sid, clip, tin, dur, ext, spd, x in SEGS:
               f"crop=1080:1920:(iw-1080)/2:{cy}")
     fc = [v + '[v0]']
     last = 'v0'; n_in = 1
+    if x.get('padbot'):
+        inputs += ['-loop', '1', '-t', f'{out_d}', '-i', 'assets/grad140.png']
+        fc.append(f'[{last}][{n_in}:v]overlay=x=0:y=1500:format=auto:shortest=1[vp]'); last = 'vp'; n_in += 1
     if x.get('endshrink'):  # product smaller in upper 2/3 on pure black, wide feather
         fc.append(f'[{last}]crop=1080:1650:0:0,scale=842:-2,format=rgba,'
                   "geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':"
@@ -84,8 +89,8 @@ for sid, clip, tin, dur, ext, spd, x in SEGS:
                   f"geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*if(lt(T,0.1),0,if(lt(T,0.133),0.8,if(lt(T,0.166),0.3,1)))'[hd]")
         fc.append(f"[{last}][hd]overlay=x=630:y=800:format=auto:shortest=1[v4]"); last = 'v4'; n_in += 1
         dig = f"drawtext=fontfile={MONO}:fontsize=74:fontcolor=0xE8FFF4:x=840-text_w/2:y=838"
-        fc.append(f"[{last}]{dig}:text='09\\:59':enable='between(t,0.10,0.45)',"
-                  f"{dig}:text='10\\:00':enable='gte(t,0.45)'[v4b]"); last = 'v4b'
+        fc.append(f"[{last}]{dig}:text='09\\:59':enable='between(t,0.10,0.60)',"
+                  f"{dig}:text='10\\:00':enable='gte(t,0.60)'[v4b]"); last = 'v4b'
     if x.get('fadein'):
         fc.append(f"[{last}]fade=t=in:st=0:d={x['fadein']}[v5]"); last = 'v5'
     fc.append(f'[{last}]tpad=stop_mode=clone:stop_duration=0.3,trim=end_frame={NF[sid]},setpts=PTS-STARTPTS[out]')
@@ -129,32 +134,46 @@ SHN = ':shadowcolor=black@0.7:shadowx=1:shadowy=2'
 NOTE = '* [시험기관] · [대상 n명] · [측정 시점] · [병행 제품] 조건 인체적용시험 결과'
 
 def countup(t0, value, decimals, prefix=''):
-    p = f'min(1,(t-{t0:.3f})/0.6)'
+    p = f'max(0,min(1,(t-{t0:.3f})/0.6))'
     p = f'(1-pow(1-{p},3))'                                    # ease-out
     if decimals:
         s = round(value * 100)
         return (f"{prefix}%{{eif\\:floor({s}*{p}/100)\\:d}}.%{{eif\\:mod(floor({s}*{p}),100)\\:d\\:2}}\\\\%")
     return f"{prefix}%{{eif\\:floor({value}*{p})\\:d}}\\\\%"
 
-def stat(label, value, decimals, prefix, t0, t1):
+NOTES = {
+    'S3B': ['* (주)스킨메드 임상시험센터 · 2025.01.06~01.21 · 성인 20명 (손 흡수 대비)',
+            '듀플로우 니아피디알엔 에센스+듀릿 2주간 1일 2회 사용 · 개인차 있음'],
+    'S4B': ['* (주)스킨메드 임상시험센터 · 2025.01.06~01.21 · 성인 20명',
+            '듀플로우 니아피디알엔 에센스+듀릿 2주간 1일 2회 사용 · 개인차 있음'],
+    'S5B': ['* 한국피부과학연구원 · 2025.02.10~03.19 · 성인 22명 · 1회 사용 직후',
+            '듀플로우 바쿠타민 에센스 기준 · 연출된 이미지 · 개인차 있음'],
+}
+NSH = ':shadowcolor=black@0.75:shadowx=1:shadowy=1'
+
+def stat(label, value, decimals, prefix, t0, t1, note):
+    import math
+    t0 = math.ceil(t0 * FPS - 1e-6) / FPS          # snap to frame grid -> first visible value is exactly 0
     tl = t0 + 0.15
     return [
         dt(label, t0, t1, 44, 1230, font=FB, extra=SH),
         f"drawbox=x='540-min(1,max(0,(t-{tl:.3f})/0.5))*190':y=1300:w='max(1,min(1,max(0,(t-{tl:.3f})/0.5))*380)':h=2:"
         f"color=0x8DFD00@0.9:t=fill:enable='between(t,{tl:.3f},{t1:.3f})'",
-        dt(countup(t0 + 0.1, value, decimals, prefix), t0, t1, 140, 1318, color='0x8DFD00', extra=SH, expand=True),
-        dt(NOTE, t0, t1, 27, 1570, color='white@0.7', font=FR, extra=SHN),
+        dt(countup(t0 + 1/FPS, value, decimals, prefix), t0, t1, 140, 1318, color='0x8DFD00', extra=SH, expand=True),
+        dt(note[0], t0, t1, 23, 1566, color='white@0.78', font=FR, extra=NSH),
+        dt(note[1], t0, t1, 23, 1597, color='white@0.78', font=FR, extra=NSH),
     ]
 
 txt = []
 # hook (00.2 - end of S1): benefit first
-hook_end = END['S1C']
-txt += [dt('하루 10분, 미세전류 홈케어', 0.25, hook_end, 54, 330, font=FB, extra=SH),
-        dt('화장품 흡수 300%*', 0.45, hook_end, 64, 405, color='0x8DFD00', extra=SH),
-        dt('* 시험 조건은 본편 하단 표기 참조', 0.45, hook_end, 24, 1580, color='white@0.6', font=FR, extra=SHN)]
-txt += stat('화장품 흡수', 300, 0, '', T['S3B'] + 0.2, END['S3B'] - 0.05)
-txt += stat('이중턱 리프팅', 16.79, 2, '+', T['S4B'] + 0.3, END['S4B'] - 0.1)
-txt += stat('1회 사용 직후 광채', 43.24, 2, '+', T['S5B'] + 0.25, END['S5B'] - 0.05)
+hook_end = 1.85                      # S1A ends at 2.00 -> nothing left on S1B/S1C
+assert hook_end < END['S1A']
+txt += [dt('하루 10분, 미세전류 홈케어', 0.20, hook_end, 50, 236, font=FB, extra=SH),
+        dt('화장품 흡수 300%*', 0.20, hook_end, 58, 300, color='0x8DFD00', extra=SH),
+        dt('* 시험 조건은 본편 하단 표기 참조', 0.20, hook_end, 23, 1592, color='white@0.78', font=FR, extra=NSH)]
+txt += stat('화장품 흡수', 300, 0, '', T['S3B'] + 0.2, END['S3B'] - 0.05, NOTES['S3B'])
+txt += stat('이중턱 리프팅', 16.79, 2, '+', T['S4B'] + 0.3, END['S4B'] - 0.1, NOTES['S4B'])
+txt += stat('1회 사용 직후 광채', 43.24, 2, '+', T['S5B'] + 0.25, END['S5B'] - 0.05, NOTES['S5B'])
 e0 = T['S6B']
 txt += [dt('Your Skin Coach, DURIT', e0 + 0.45, TOTAL + 1, 50, 1500, font=FR),
         dt('2025 COSMOPROF AWARDS · FINALIST', e0 + 0.7, TOTAL + 1, 27, 1585, color='white@0.8', font=FR)]
@@ -166,11 +185,11 @@ inputs += ['-loop', '1', '-t', f'{TOTAL}', '-i', 'assets/logo.png',
 b0, b1 = T['S3A'] + 0.25, END['S3B'] - 0.15
 r0, r1 = T['S4A'] + 0.55, END['S4B'] - 0.15
 fc.append(f'[{n}:v]format=rgba,split[lgA][lgB]')
-fc.append(f'[lgA]scale=340:-2,fade=t=in:st=0.15:d=0.35:alpha=1,fade=t=out:st={hook_end-0.25:.3f}:d=0.25:alpha=1[lg1]')
+fc.append(f'[lgA]scale=320:-2,fade=t=in:st=0.20:d=0.2:alpha=1,fade=t=out:st={hook_end-0.2:.3f}:d=0.2:alpha=1[lg1]')
 fc.append(f'[lgB]scale=440:-2,fade=t=in:st={e0+0.2:.3f}:d=0.5:alpha=1[lg2]')
-fc.append(f'[{n+1}:v]format=rgba,scale=360:-2,fade=t=in:st={b0:.3f}:d=0.25:alpha=1,fade=t=out:st={b1-0.25:.3f}:d=0.25:alpha=1[tb]')
-fc.append(f'[{n+2}:v]format=rgba,scale=368:-2,fade=t=in:st={r0:.3f}:d=0.2:alpha=1,fade=t=out:st={r1-0.25:.3f}:d=0.25:alpha=1[tr]')
-fc.append(f"{acc}[lg1]overlay=x=(W-w)/2:y=190:enable='lte(t,{hook_end:.3f})':format=auto[g1]")
+fc.append(f'[{n+1}:v]format=rgba,scale=trunc(iw*0.88/2)*2:-2,fade=t=in:st={b0:.3f}:d=0.25:alpha=1,fade=t=out:st={b1-0.25:.3f}:d=0.25:alpha=1[tb]')
+fc.append(f'[{n+2}:v]format=rgba,scale=trunc(iw*0.88/2)*2:-2,fade=t=in:st={r0:.3f}:d=0.2:alpha=1,fade=t=out:st={r1-0.25:.3f}:d=0.25:alpha=1[tr]')
+fc.append(f"{acc}[lg1]overlay=x=(W-w)/2:y=112:enable='between(t,0.20,{hook_end:.3f})':format=auto[g1]")
 fc.append(f"[g1][lg2]overlay=x=(W-w)/2:y=1335:enable='gte(t,{e0:.3f})':format=auto[g2]")
 fc.append(f"[g2][tb]overlay=x=64:y=300:enable='between(t,{b0:.3f},{b1:.3f})':format=auto[g3]")
 fc.append(f"[g3][tr]overlay=x=64:y=300:enable='between(t,{r0:.3f},{r1:.3f})':format=auto[g4]")

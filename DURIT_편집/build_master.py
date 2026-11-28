@@ -1,158 +1,187 @@
 #!/usr/bin/env python3
-"""DURIT 30s 9:16 master assembly (ffmpeg) — rev2. Run: python3 -I build.py <workdir>"""
+"""DURIT 9:16 master assembly (ffmpeg) — rev4 (compact cut). Run: python3 -I build.py <workdir>"""
 import subprocess, sys, os
 
 W = sys.argv[1]
 os.chdir(W)
 os.makedirs('seg', exist_ok=True)
 FPS = 30
-FONT_B = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
-FONT_R = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
-FONT_M = '/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc'
+FB = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
+FR = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
+FM = '/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc'
+MONO = '/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf'
 ENC = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', '-an']
 
 def run(cmd):
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:
-        print(r.stderr[-3000:]); sys.exit(1)
+        print(r.stderr[-6000:]); sys.exit(1)
 
-# generator watermark (✦) sits at x863-937 / y1703-1777 in every source clip
-DELOGO = 'delogo=x=852:y=1692:w=98:h=98'
+DELOGO = 'delogo=x=852:y=1692:w=98:h=98'          # generator ✦ watermark
 INTERP = 'minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1'
+DARKEN = 'eq=brightness=-0.045:gamma=0.92:saturation=0.97,vignette=angle=PI/4.2'   # bright studio -> dark world
+CRUSH = 'colorlevels=rimin=0.15:gimin=0.15:bimin=0.15'                             # charcoal bg -> pure black
 
 # id, clip, in, edit_dur, ext(overlap into next), speed, extra
 SEGS = [
-    ('S1A', 'c01', 0.80, 2.2, 0.00, 1.0, {'fadein': 0.3, 'cropbot': True, 'liftup': 200}),
-    ('S1B', 'c02', 0.90, 1.0, 0.15, 1.1, {}),
-    ('S1C', 'c04', 2.00, 0.8, 0.00, 1.0, {}),
-    ('S2A', 'c03', 1.60, 2.0, 0.00, 1.0, {}),
-    ('S2B', 'c05', 1.00, 0.8, 0.00, 1.0, {'grade': 'S2B'}),
-    ('S2C', 'c06', 1.30, 2.2, 0.00, 1.0, {}),
-    # source jumps (face flips) at 3.0s -> use only 0.04-2.93s, slowed 0.78x
-    ('S3A', 'c07', 0.04, 3.5, 0.20, 0.78, {'wave': True, 'interp': True}),
-    ('S3B', 'c09', 1.20, 2.5, 0.00, 1.0, {}),
-    ('S4A', 'c08', 0.65, 1.4, 0.00, 1.0, {}),
-    ('S4B', 'c11', 0.20, 4.6, 0.00, 1.0, {'zoom': (1.05, 1.12)}),
-    ('S5A', 'c13', 1.10, 1.3, 0.00, 1.0, {'hud': True}),
-    ('S5B', 'c12', 1.50, 2.0, 0.20, 1.0, {'blurout': 0.4}),
-    ('S5C', 'c14', 1.90, 0.7, 0.00, 1.0, {'blurin': 0.3}),
-    ('S6A', 'c15', 1.10, 2.5, 0.25, 1.0, {}),
-    ('S6B', 'c16', 1.40, 2.5, 0.00, 1.0, {'zoom': (1.02, 1.00), 'endshrink': True}),
+    ('S1A', 'c01', 1.60, 1.4, 0.00, 1.00, {'fadein': 0.2, 'cropbot': True}),
+    ('S1B', 'c02', 1.10, 0.6, 0.15, 1.10, {}),
+    ('S1C', 'c04', 2.20, 0.5, 0.00, 1.00, {}),
+    ('S2A', 'c03', 1.50, 1.4, 0.00, 1.00, {}),                       # LED on ~0.9s, cut 0.5s later
+    ('S2C', 'c06', 1.20, 2.4, 0.00, 1.00, {}),
+    ('S3A', 'c07', 0.04, 2.65, 0.20, 0.95, {'interp': True, 'wave': True, 'dark': True}),
+    ('S3B', 'c09', 1.20, 2.5, 0.00, 1.00, {}),
+    ('S4A', 'c08', 0.65, 1.4, 0.00, 1.00, {}),                       # blue->red at ~0.5s
+    ('S4B', 'c11', 0.20, 3.5, 0.00, 1.30, {'zoom': (1.05, 1.10), 'zoomy': 'bottom', 'dark': True}),
+    ('S5A', 'c13', 1.10, 1.3, 0.25, 1.00, {'hud': True}),
+    ('S5B', 'c12', 1.40, 2.2, 0.25, 1.00, {}),
+    ('S6A', 'c15', 1.10, 2.5, 0.00, 1.00, {'crush': True}),
+    ('S6B', 'c16', 0.60, 3.0, 0.00, 1.00, {'zoom': (1.02, 1.00), 'endshrink': True}),
 ]
-XF = {'S1B': 'hblur', 'S3A': 'zoomin', 'S5B': 'fade', 'S6A': 'fade'}
+XF = {'S1B': 'hblur', 'S3A': 'zoomin', 'S5A': 'fadewhite', 'S5B': 'fade'}
+NF = {s[0]: round((s[3] + s[4]) * FPS) for s in SEGS}            # frames per rendered segment
 
 for sid, clip, tin, dur, ext, spd, x in SEGS:
     out_d = dur + ext
+    if os.environ.get('SKIPSEG') and os.path.exists(f'seg/{sid}.mp4') and sid not in os.environ.get('REDO', '').split(','):
+        continue
     src_d = out_d * spd + 0.1
     if sid == 'S3A':
-        src_d = min(src_d, 2.93 - tin)          # never reach the jump frame
+        src_d = min(src_d, 2.93 - tin)          # source flips face at 3.0s
     inputs = ['-ss', f'{tin:.3f}', '-t', f'{src_d:.3f}', '-i', f'clips/{clip}.mp4']
     v = f'[0:v]{DELOGO},setpts=(PTS-STARTPTS)/{spd}'
     v += f',{INTERP}' if x.get('interp') else f',fps={FPS}'
     v += ',scale=1080:1920:flags=lanczos,setsar=1'
-    if x.get('grade'):
-        v += ',eq=brightness=0.015:saturation=1.04,colorbalance=rs=0.03:bs=-0.03:rm=0.02:bm=-0.02'
-    if x.get('cropbot'):   # hide generator's shrinking bottom band
+    if x.get('cropbot'):
         v += ',crop=iw*0.85:ih*0.85:(iw-ow)/2:0,scale=1080:1920:flags=lanczos'
-    if x.get('liftup'):    # move product up, dark floor below for DURIT text
-        L = x['liftup']
-        v += f',crop=1080:{1920-L}:0:{L},pad=1080:1920:0:0:0x080909'
+    if x.get('dark'):
+        v += ',' + DARKEN
+    if x.get('crush') or x.get('endshrink'):
+        v += ',' + CRUSH
     if x.get('zoom'):
         z0, z1 = x['zoom']
+        cy = '(ih-1920)' if x.get('zoomy') == 'bottom' else '(ih-1920)/2'
         v += (f",scale=w='trunc(1080*({z0}+({z1}-{z0})*t/{out_d})/2)*2':h=-2:eval=frame:flags=bicubic,"
-              f"crop=1080:1920:(iw-1080)/2:(ih-1920)/2")
+              f"crop=1080:1920:(iw-1080)/2:{cy}")
     fc = [v + '[v0]']
     last = 'v0'; n_in = 1
-    if x.get('liftup'):
-        inputs += ['-loop', '1', '-t', f'{out_d}', '-i', 'assets/grad300.png']
-        fc.append(f'[{last}][{n_in}:v]overlay=x=0:y={1920-x["liftup"]-300}:format=auto:shortest=1[vl]')
-        last = 'vl'; n_in += 1
-    if x.get('endshrink'):  # S6B: product smaller, in upper 2/3; dark lower third for typography
-        fc.append(f'[{last}]split[ea][eb]')
-        fc.append('[ea]gblur=sigma=60,eq=brightness=-0.06[ebg]')
-        fc.append("[eb]crop=1080:1536:0:0,scale=842:-2,format=rgba,"
+    if x.get('endshrink'):  # product smaller in upper 2/3 on pure black, wide feather
+        fc.append(f'[{last}]crop=1080:1650:0:0,scale=842:-2,format=rgba,'
                   "geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':"
-                  "a='255*min(1,min(min(X/70,(W-1-X)/70),min(Y/40,(H-1-Y)/220)))'[efg]")
-        fc.append('[ebg][efg]overlay=x=119:y=40:format=auto[es]')
-        inputs += ['-loop', '1', '-t', f'{out_d}', '-i', 'assets/grad900.png']
-        fc.append(f'[es][{n_in}:v]overlay=x=0:y=1080:format=auto:shortest=1[ev]')
-        last = 'ev'; n_in += 1
-    if x.get('blurout') or x.get('blurin'):
-        fc.append(f'[{last}]split[sa][sb]')
-        if x.get('blurout'):
-            bo = x['blurout']
-            fc.append(f'[sb]gblur=sigma=28,format=yuva420p,fade=t=in:st={out_d-bo:.3f}:d={bo}:alpha=1[bl]')
-        else:
-            fc.append(f"[sb]gblur=sigma=28,format=yuva420p,fade=t=out:st=0:d={x['blurin']}:alpha=1[bl]")
-        fc.append('[sa][bl]overlay=format=auto[v1]'); last = 'v1'
-    if x.get('wave'):  # S3A: wave on the skin, right of the device body, low opacity
+                  "a='255*pow(min(1,min(min(X/150,(W-1-X)/150),min(Y/90,(H-1-Y)/170))),1.6)'[efg]")
+        fc.append(f'color=c=black:s=1080x1920:r={FPS}:d={out_d}[ebg]')
+        fc.append('[ebg][efg]overlay=x=119:y=40:format=auto:shortest=1[ev]')
+        last = 'ev'
+    if x.get('wave'):
         inputs += ['-loop', '1', '-t', f'{out_d}', '-i', 'assets/wave.png']
         fc.append(f"[{n_in}:v]format=rgba,crop=610:417:225:766,"
                   f"scale=w='trunc(420*(1+0.10*sin(2*PI*t*1.6))/2)*2':h=-2:eval=frame,"
                   f"colorchannelmixer=aa=0.35,fade=t=in:st=0.4:d=0.5:alpha=1,fade=t=out:st={out_d-0.5}:d=0.4:alpha=1[wv]")
         fc.append(f"[{last}][wv]overlay=x='820-w/2':y='960-h/2':format=auto:shortest=1[v2]"); last = 'v2'; n_in += 1
-    if x.get('hud'):
-        inputs += ['-loop', '1', '-t', f'{out_d}', '-i', 'assets/hud.png']
-        fc.append(f"[{n_in}:v]format=rgba,crop=640:280:220:800,scale=400:-2,"
+    if x.get('hud'):  # bracket frame flickers in, 09:59 -> 10:00, then device LEDs go dark
+        inputs += ['-loop', '1', '-t', f'{out_d}', '-i', 'assets/hud_frame.png']
+        fc.append(f"[{n_in}:v]format=rgba,"
                   f"geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*if(lt(T,0.1),0,if(lt(T,0.133),0.8,if(lt(T,0.166),0.3,1)))'[hd]")
-        fc.append(f"[{last}][hd]overlay=x=640:y=780:format=auto:shortest=1[v4]"); last = 'v4'; n_in += 1
+        fc.append(f"[{last}][hd]overlay=x=630:y=800:format=auto:shortest=1[v4]"); last = 'v4'; n_in += 1
+        dig = f"drawtext=fontfile={MONO}:fontsize=74:fontcolor=0xE8FFF4:x=840-text_w/2:y=838"
+        fc.append(f"[{last}]{dig}:text='09\\:59':enable='between(t,0.10,0.45)',"
+                  f"{dig}:text='10\\:00':enable='gte(t,0.45)'[v4b]"); last = 'v4b'
     if x.get('fadein'):
         fc.append(f"[{last}]fade=t=in:st=0:d={x['fadein']}[v5]"); last = 'v5'
-    fc.append(f'[{last}]tpad=stop_mode=clone:stop_duration=0.3,trim=end_frame={round(out_d*FPS)},setpts=PTS-STARTPTS[out]')
+    fc.append(f'[{last}]tpad=stop_mode=clone:stop_duration=0.3,trim=end_frame={NF[sid]},setpts=PTS-STARTPTS[out]')
     run(['ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', ';'.join(fc), '-map', '[out]', *ENC, f'seg/{sid}.mp4'])
-    print('seg', sid, out_d)
+    print('seg', sid, NF[sid])
 
-# ---- join
-inputs, fc = [], []
+# ---- join (sequential chain: xfade where marked, hard cut elsewhere) + timeline
+inputs, fc, T = [], [], {}
 for s in SEGS:
     inputs += ['-i', f'seg/{s[0]}.mp4']
-pieces = []; i = 0
-while i < len(SEGS):
-    sid, _, _, dur, ext, *_ = SEGS[i]
-    if sid in XF:
-        fc.append(f'[{i}:v][{i+1}:v]xfade=transition={XF[sid]}:duration={ext}:offset={dur:.3f}[p{i}]')
-        pieces.append(f'[p{i}]'); i += 2
+for j in range(len(SEGS)):
+    fc.append(f'[{j}:v]fps={FPS},settb=1/{FPS},format=yuv420p[s{j}]')
+acc, L = '[s0]', NF[SEGS[0][0]]; T[SEGS[0][0]] = 0
+for j in range(1, len(SEGS)):
+    prev, cur = SEGS[j-1], SEGS[j]
+    if prev[0] in XF:
+        xf = round(prev[4] * FPS)
+        off = L - xf
+        fc.append(f'{acc}[s{j}]xfade=transition={XF[prev[0]]}:duration={xf/FPS:.4f}:offset={off/FPS:.4f},settb=1/{FPS}[a{j}]')
+        T[cur[0]] = off / FPS; L = off + NF[cur[0]]
     else:
-        pieces.append(f'[{i}:v]'); i += 1
-fc.append(''.join(pieces) + f'concat=n={len(pieces)}:v=1:a=0[base]')
+        fc.append(f'{acc}[s{j}]concat=n=2:v=1:a=0,settb=1/{FPS}[a{j}]')
+        T[cur[0]] = L / FPS; L += NF[cur[0]]
+    acc = f'[a{j}]'
+TOTAL = L / FPS
+END = {s[0]: T[s[0]] + s[3] for s in SEGS}                      # visual end of each cut
+print('timeline', {k: round(v, 2) for k, v in T.items()}, 'total', TOTAL)
 
-def a_fade(t0, t1, f=0.25):
+def a_fade(t0, t1, f=0.2):
     return f"alpha='if(lt(t,{t0}),0,if(lt(t,{t0+f}),(t-{t0})/{f},if(lt(t,{t1-f}),1,if(lt(t,{t1}),({t1}-t)/{f},0))))'"
 
-def dt(text, t0, t1, size, y, color='white', font=FONT_B, x='(w-text_w)/2', extra=''):
-    text = text.replace(':', r'\:').replace("'", r"\'")
-    return (f"drawtext=fontfile={font}:expansion=none:text='{text}':fontsize={size}:fontcolor={color}:x={x}:y={y}:"
-            f"{a_fade(t0, t1)}:enable='between(t,{t0},{t1})'{extra}")
+def dt(text, t0, t1, size, y, color='white', font=FB, x='(w-text_w)/2', extra='', expand=False):
+    if not expand:
+        text = text.replace(':', r'\:').replace("'", r"\'")
+    exp = '' if expand else ':expansion=none'
+    return (f"drawtext=fontfile={font}{exp}:text='{text}':fontsize={size}:fontcolor={color}:x={x}:y={y}:"
+            f"{a_fade(t0, t1)}:enable='between(t,{t0:.3f},{t1:.3f})'{extra}")
 
+SH = ':shadowcolor=black@0.8:shadowx=2:shadowy=3'
+SHN = ':shadowcolor=black@0.7:shadowx=1:shadowy=2'
 NOTE = '* [시험기관] · [대상 n명] · [측정 시점] · [병행 제품] 조건 인체적용시험 결과'
-SH = ':shadowcolor=black@0.85:shadowx=2:shadowy=3'          # thin drop shadow
-NB = ':box=1:boxcolor=black@0.5:boxborderw=14'
-txt = [
-    dt('DURIT', 0.8, 1.95, 96, 1528, extra=SH),
-    dt('화장품 흡수', 12.7, 14.9, 52, 1250, extra=SH),
-    dt('300%', 12.7, 14.9, 150, 1315, color='0x8DFD00', extra=SH),
-    dt(NOTE, 12.7, 14.9, 30, 1560, color='white@0.9', font=FONT_R, extra=NB),
-    dt('이중턱 리프팅', 17.0, 20.8, 52, 1250, extra=SH),
-    dt('+16.79%', 17.0, 20.8, 150, 1315, color='0x8DFD00', extra=SH),
-    dt(NOTE, 17.0, 20.8, 30, 1560, color='white@0.9', font=FONT_R, extra=NB),
-    dt('1회 사용 직후 광채', 22.4, 24.3, 52, 1250, extra=SH),
-    dt('+43.24%', 22.4, 24.3, 150, 1315, color='0x8DFD00', extra=SH),
-    dt(NOTE, 22.4, 24.3, 30, 1560, color='white@0.9', font=FONT_R, extra=NB),
-    # S6B ending stack: [logo PNG y1270] -> tagline -> finalist line
-    dt('Your Skin Coach, DURIT', 27.9, 30.5, 52, 1500, font=FONT_M),
-    dt('2025 COSMOPROF AWARDS · FINALIST', 28.1, 30.5, 28, 1588, color='white@0.85', font=FONT_R),
-]
+
+def countup(t0, value, decimals, prefix=''):
+    p = f'min(1,(t-{t0:.3f})/0.6)'
+    p = f'(1-pow(1-{p},3))'                                    # ease-out
+    if decimals:
+        s = round(value * 100)
+        return (f"{prefix}%{{eif\\:floor({s}*{p}/100)\\:d}}.%{{eif\\:mod(floor({s}*{p}),100)\\:d\\:2}}\\\\%")
+    return f"{prefix}%{{eif\\:floor({value}*{p})\\:d}}\\\\%"
+
+def stat(label, value, decimals, prefix, t0, t1):
+    tl = t0 + 0.15
+    return [
+        dt(label, t0, t1, 44, 1230, font=FB, extra=SH),
+        f"drawbox=x='540-min(1,max(0,(t-{tl:.3f})/0.5))*190':y=1300:w='max(1,min(1,max(0,(t-{tl:.3f})/0.5))*380)':h=2:"
+        f"color=0x8DFD00@0.9:t=fill:enable='between(t,{tl:.3f},{t1:.3f})'",
+        dt(countup(t0 + 0.1, value, decimals, prefix), t0, t1, 140, 1318, color='0x8DFD00', extra=SH, expand=True),
+        dt(NOTE, t0, t1, 27, 1570, color='white@0.7', font=FR, extra=SHN),
+    ]
+
+txt = []
+# hook (00.2 - end of S1): benefit first
+hook_end = END['S1C']
+txt += [dt('하루 10분, 미세전류 홈케어', 0.25, hook_end, 54, 330, font=FB, extra=SH),
+        dt('화장품 흡수 300%*', 0.45, hook_end, 64, 405, color='0x8DFD00', extra=SH),
+        dt('* 시험 조건은 본편 하단 표기 참조', 0.45, hook_end, 24, 1580, color='white@0.6', font=FR, extra=SHN)]
+txt += stat('화장품 흡수', 300, 0, '', T['S3B'] + 0.2, END['S3B'] - 0.05)
+txt += stat('이중턱 리프팅', 16.79, 2, '+', T['S4B'] + 0.3, END['S4B'] - 0.1)
+txt += stat('1회 사용 직후 광채', 43.24, 2, '+', T['S5B'] + 0.25, END['S5B'] - 0.05)
+e0 = T['S6B']
+txt += [dt('Your Skin Coach, DURIT', e0 + 0.45, TOTAL + 1, 50, 1500, font=FR),
+        dt('2025 COSMOPROF AWARDS · FINALIST', e0 + 0.7, TOTAL + 1, 27, 1585, color='white@0.8', font=FR)]
+
 n = len(SEGS)
-inputs += ['-loop', '1', '-t', '30', '-i', 'assets/logo.png']
+inputs += ['-loop', '1', '-t', f'{TOTAL}', '-i', 'assets/logo.png',
+           '-loop', '1', '-t', f'{TOTAL}', '-i', 'assets/tag_blue.png',
+           '-loop', '1', '-t', f'{TOTAL}', '-i', 'assets/tag_red.png']
+b0, b1 = T['S3A'] + 0.25, END['S3B'] - 0.15
+r0, r1 = T['S4A'] + 0.55, END['S4B'] - 0.15
 fc.append(f'[{n}:v]format=rgba,split[lgA][lgB]')
-fc.append('[lgA]fade=t=in:st=0.8:d=0.4:alpha=1,fade=t=out:st=1.45:d=0.3:alpha=1[lg1]')
-fc.append('[lgB]scale=440:-2,fade=t=in:st=27.7:d=0.5:alpha=1[lg2]')
-fc.append("[base][lg1]overlay=x=(W-w)/2:y=165:enable='between(t,0.8,1.8)':format=auto[g1]")
-fc.append("[g1][lg2]overlay=x=(W-w)/2:y=1335:enable='gte(t,27.7)':format=auto[g2]")
-fc.append('[g2]' + ','.join(txt) + ',trim=duration=30,format=yuv420p[vout]')
-inputs += ['-f', 'lavfi', '-t', '30', '-i', 'anullsrc=r=48000:cl=stereo']
+fc.append(f'[lgA]scale=340:-2,fade=t=in:st=0.15:d=0.35:alpha=1,fade=t=out:st={hook_end-0.25:.3f}:d=0.25:alpha=1[lg1]')
+fc.append(f'[lgB]scale=440:-2,fade=t=in:st={e0+0.2:.3f}:d=0.5:alpha=1[lg2]')
+fc.append(f'[{n+1}:v]format=rgba,scale=360:-2,fade=t=in:st={b0:.3f}:d=0.25:alpha=1,fade=t=out:st={b1-0.25:.3f}:d=0.25:alpha=1[tb]')
+fc.append(f'[{n+2}:v]format=rgba,scale=368:-2,fade=t=in:st={r0:.3f}:d=0.2:alpha=1,fade=t=out:st={r1-0.25:.3f}:d=0.25:alpha=1[tr]')
+fc.append(f"{acc}[lg1]overlay=x=(W-w)/2:y=190:enable='lte(t,{hook_end:.3f})':format=auto[g1]")
+fc.append(f"[g1][lg2]overlay=x=(W-w)/2:y=1335:enable='gte(t,{e0:.3f})':format=auto[g2]")
+fc.append(f"[g2][tb]overlay=x=64:y=300:enable='between(t,{b0:.3f},{b1:.3f})':format=auto[g3]")
+fc.append(f"[g3][tr]overlay=x=64:y=300:enable='between(t,{r0:.3f},{r1:.3f})':format=auto[g4]")
+fc.append('[g4]' + ','.join(txt) + f',trim=duration={TOTAL:.4f},format=yuv420p[vout]')
+inputs += ['-f', 'lavfi', '-t', f'{TOTAL}', '-i', 'anullsrc=r=48000:cl=stereo']
 run(['ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', ';'.join(fc),
-     '-map', '[vout]', '-map', f'{n+1}:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18',
+     '-map', '[vout]', '-map', f'{n+3}:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18',
      '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '192k',
-     '-movflags', '+faststart', '-t', '30', 'DURIT_30s_master.mp4'])
-print('master done')
+     '-movflags', '+faststart', '-t', f'{TOTAL:.4f}', 'DURIT_master.mp4'])
+with open('timeline.txt', 'w') as f:
+    for s in SEGS:
+        f.write(f'{s[0]}\t{T[s[0]]:.2f}\t{END[s[0]]:.2f}\n')
+    f.write(f'TOTAL\t{TOTAL:.2f}\n')
+print('master done', TOTAL)

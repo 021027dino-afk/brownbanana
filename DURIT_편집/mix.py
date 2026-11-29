@@ -80,14 +80,16 @@ SFX = [
     ('jingle', 24.40, 0.20, 2.30, -11),   # brand logo sting
 ]
 
+NOVO = bool(os.environ.get('NOVO'))          # music + SFX only version
 inputs, fc, labels = [], [], []
 n = 0
-for f, at, d in vo_files:
+for f, at, d in ([] if NOVO else vo_files):
     g = -3.0 - peak_db(f)                                 # VO peaks at -3 dBFS
     inputs += ['-i', f]
     fc.append(f'[{n}:a]aresample={SR},volume={g:.2f}dB,adelay={int(at*1000)}:all=1,apad=whole_dur={TOTAL}[v{n}]')
     labels.append(f'[v{n}]'); n += 1
-fc.append(''.join(labels) + f'amix=inputs={len(labels)}:normalize=0,atrim=0:{TOTAL},asplit=2[vo][vosc]')
+if not NOVO:
+    fc.append(''.join(labels) + f'amix=inputs={len(labels)}:normalize=0,atrim=0:{TOTAL},asplit=2[vo][vosc]')
 
 sl = []
 for i, (name, at, ts, td, tgt) in enumerate(SFX):
@@ -101,13 +103,21 @@ fc.append(''.join(sl) + f'amix=inputs={len(sl)}:normalize=0,atrim=0:{TOTAL}[sfx]
 
 bg = f'{A}/bgm.mp3'
 inputs += ['-i', bg]
-fc.append(f'[{n}:a]aresample={SR},aformat=channel_layouts=stereo,atrim=0:{TOTAL},volume={-15-peak_db(bg)+1.4:.2f}dB,'
-          f'afade=t=out:st={TOTAL-0.7:.3f}:d=0.7[bgr]')
+fc.append(f'[{n}:a]aresample={SR},aformat=channel_layouts=stereo,atrim=0:{TOTAL},volume={(-12 if NOVO else -15)-peak_db(bg)+1.4:.2f}dB,'
+          f'afade=t=out:st={TOTAL-0.7:.3f}:d=0.7' + (
+          # no VO: lift the quiet intro section of the track (+6 dB from 1.5s, back to 0 dB by 13.8s)
+          ",volume='if(lt(t,1.5),1,if(lt(t,2.3),1+(t-1.5)/0.8,if(lt(t,13.0),2,if(lt(t,13.8),2-(t-13.0)/0.8,1))))':eval=frame"
+          if NOVO else '') + '[bgr]')
 # duck BGM under narration (~-4 dB)
-fc.append('[bgr][vosc]sidechaincompress=threshold=0.03:ratio=4:attack=25:release=350:makeup=1[bgm]')
-fc.append('[vo][sfx][bgm]amix=inputs=3:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,'
+if NOVO:
+    fc.append('[bgr]anull[bgm]')
+    fc.append('[sfx][bgm]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,'
+              f'aresample={SR},apad=whole_dur={TOTAL},atrim=0:{TOTAL}[mix]')
+else:
+  fc.append('[bgr][vosc]sidechaincompress=threshold=0.03:ratio=4:attack=25:release=350:makeup=1[bgm]')
+  fc.append('[vo][sfx][bgm]amix=inputs=3:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,'
           f'aresample={SR},apad=whole_dur={TOTAL},atrim=0:{TOTAL}[mix]')
 run(['ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', ';'.join(fc), '-map', '[mix]',
-     '-c:a', 'pcm_s16le', f'{A}/DURIT_mix.wav'])
+     '-c:a', 'pcm_s16le', f'{A}/DURIT_mix_novo.wav' if NOVO else f'{A}/DURIT_mix.wav'])
 # separate stems for the editor
 print('mix done')

@@ -16,6 +16,8 @@ cases = {
     "---\nname: a\ndescription: >-\n  Folded first\n  and second\nlicense: x\n---\n": "Folded first and second",
     "---\nname: a\ndescription: |-\n  Literal line\n---\n": "Literal line",
     "---\nname: a\n---\n": "",
+    "---\nname: a\ndescription: \"Say \\\"hi\\\" now\"\n---\n": 'Say "hi" now',
+    "---\nname: a\ndescription: 'It''s here'\n---\n": "It's here",
 }
 for text, want in cases.items():
     got = bc.description(text)
@@ -41,6 +43,14 @@ for sha in $(grep -oE '@[0-9a-f]{40}' "$r/scripts/setup-tools.sh" | cut -c2-13);
   grep -qF "$sha" "$page" || fail "page lacks pinned commit $sha"
 done
 grep -qF 'chrome-devtools' "$page" || fail "page lacks the MCP server"
+# Source repos are counted once even when one repo is both a skill source and a tool.
+want=$(python3 -c '
+import json, re, sys
+r = sys.argv[1]
+skills = {v["source"] for v in json.load(open(r + "/skills-lock.json"))["skills"].values()}
+tools = set(re.findall(r"=\"([^\"@]+)@[0-9a-f]{40}\"", open(r + "/scripts/setup-tools.sh").read()))
+print(len(skills | tools))' "$r")
+grep -qF "<dt>출처 저장소</dt><dd class=\"reading\">$want</dd>" "$page" || fail "repo count is not $want distinct repos"
 python3 "$BUILD" --check "$r" >/dev/null || fail "--check right after a build"
 
 # A new lock entry the page does not show yet must make --check fail.
@@ -51,6 +61,11 @@ PY
 mkdir -p "$r/.claude/skills/zz-new"; printf -- '---\nname: zz-new\ndescription: New one\n---\n' > "$r/.claude/skills/zz-new/SKILL.md"
 if out=$(python3 "$BUILD" --check "$r" 2>&1); then fail "--check passed on a stale page"; fi
 grep -q "stale" <<<"$out" || fail "--check output lacks 'stale': $out"
+
+# Rows outside the README tools section never supply a run command.
+r=$(copy othertable); printf '\n## 기타\n\n| 이름 | 저장소 | 비고 |\n|---|---|---|\n| X | heygen-com/hyperframes | NOT-A-COMMAND |\n' >> "$r/README.md"
+python3 "$BUILD" "$r" >/dev/null || fail "build with an extra README table"
+if grep -qF "NOT-A-COMMAND" "$r/docs/index.html"; then fail "run command taken from a table outside the tools section"; fi
 
 # A pinned tool with no row in the README tools table is an error, not a blank cell.
 r=$(copy norow); sed -i '/^| Kiri |/d' "$r/README.md"

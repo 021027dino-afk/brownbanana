@@ -34,8 +34,10 @@ def description(skill_md: str) -> str:
                     break
                 block.append(nxt.strip())
             return " ".join(b for b in block if b)
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
+        if len(value) >= 2 and value[0] == value[-1] == '"':
+            return re.sub(r'\\(["\\])', r"\1", value[1:-1])
+        if len(value) >= 2 and value[0] == value[-1] == "'":
+            return value[1:-1].replace("''", "'")
         return value
     return ""
 
@@ -55,9 +57,13 @@ def pinned_tools(setup_sh: str) -> list[tuple[str, str, str]]:
 
 
 def run_commands(readme: str) -> dict[str, tuple[str, str]]:
-    """owner/repo -> (display name, run cell) from the README tools table."""
+    """owner/repo -> (display name, run cell) from the table under the README's "## 도구" heading."""
+    section = re.search(r"^## 도구\b.*?(?=^## |\Z)", readme, re.M | re.S)
     rows = {}
-    for name, repo, run in re.findall(r"^\| ([^|]+?) \| ([\w.-]+/[\w.-]+) \| (.+?) \|$", readme, re.M):
+    for name, repo, run in re.findall(r"^\| ([^|]+?) \| ([\w.-]+/[\w.-]+) \| (.+?) \|$",
+                                      section.group(0) if section else "", re.M):
+        if repo in rows:
+            raise SystemExit(f"README tools table lists {repo} twice")
         rows[repo] = (name, run)
     return rows
 
@@ -101,7 +107,7 @@ def gather(root: Path) -> dict:
 
 def render(d: dict) -> str:
     n_skills, n_tools = len(d["lock"]), len(d["tools"])
-    n_repos = len(d["sources"]) + n_tools
+    n_repos = len({source for source, _ in d["sources"]} | {repo for _, repo, _, _ in d["tools"]})
     out = []
     w = out.append
 
@@ -143,7 +149,7 @@ def render(d: dict) -> str:
   <dl class="panels readings">
     <div><dt>스킬</dt><dd class="reading">{n_skills}</dd><dd class="from"><code>skills-lock.json</code></dd></div>
     <div><dt>도구</dt><dd class="reading">{n_tools}</dd><dd class="from"><code>scripts/setup-tools.sh</code></dd></div>
-    <div><dt>출처 저장소</dt><dd class="reading">{n_repos}</dd><dd class="from">스킬 {len(d["sources"])}곳, 도구 {n_tools}곳</dd></div>
+    <div><dt>출처 저장소</dt><dd class="reading">{n_repos}</dd><dd class="from">스킬 {len(d["sources"])}곳, 도구 {n_tools}곳{f", 겹침 {len(d['sources']) + n_tools - n_repos}곳" if len(d['sources']) + n_tools > n_repos else ""}</dd></div>
   </dl>
 </section>
 """)

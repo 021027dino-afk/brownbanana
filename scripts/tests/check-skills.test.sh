@@ -46,6 +46,12 @@ import json,sys; p=sys.argv[1]; d=json.load(open(p)); del d["skills"]["a"]["sour
 PY
 expect_err "$r" "lock entry missing source" "a: lock entry lacks source"
 
+r=$(fixture strayfile); echo "x" > "$r/.claude/skills/notes.md"
+expect_err "$r" "plain file in skills dir" "notes.md: not a skill folder"
+
+r=$(fixture filelink); ln -s ../../.agents/skills/b/SKILL.md "$r/.claude/skills/c"
+expect_err "$r" "symlink to a file" "c: not a skill folder"
+
 # Namespaced lock names ("ns::skill") install to "ns-skill".
 r=$(fixture namespaced); mkdir -p "$r/.claude/skills/ns-c"; echo "---" > "$r/.claude/skills/ns-c/SKILL.md"
 python3 - "$r/skills-lock.json" <<'PY'

@@ -24,11 +24,15 @@ declare -A REPO=(
   [awesome-design-md]="VoltAgent/awesome-design-md@7bbe41f49bf73c902d5825b4374976c3be3f3f62"
 )
 names=("$@"); [ ${#names[@]} -eq 0 ] && names=("${!REPO[@]}")
+for n in "${names[@]}"; do
+  [[ -v REPO[$n] ]] || { echo "unknown tool: $n (known: ${!REPO[*]})" >&2; exit 2; }
+done
 
 # Fetch exactly the pinned commit; refuse an existing checkout at any other commit.
 clone() {
   local repo=${REPO[$1]%@*} sha=${REPO[$1]#*@} dir="$T/$1"
-  if [ ! -d "$dir" ]; then
+  # No HEAD means an earlier clone stopped after git init: fetch again.
+  if [ ! -d "$dir" ] || ! git -C "$dir" rev-parse -q --verify HEAD >/dev/null; then
     git init -q "$dir"
     git -C "$dir" fetch -q --depth 1 "https://github.com/$repo.git" "$sha"
     git -C "$dir" checkout -q --detach FETCH_HEAD
@@ -57,7 +61,8 @@ build() {
             corepack pnpm --filter "$(node -p "require('./apps/web/package.json').name")" run build
             (cd apps/server && corepack pnpm run build:bundle) ;;       # node apps/server/dist/bin.mjs
     orca)   # oxlint-plugin-anti-slop is a lint-only dep fetched from codeload.github.com; drop it if that host is blocked
-            if ! curl -sfI -m 10 https://codeload.github.com >/dev/null; then
+            dep=$(sed -nE 's/.*"oxlint-plugin-anti-slop": "github:([^#"]+)#([0-9a-f]+)".*/\1\/tar.gz\/\2/p' package.json)
+            if [ -n "$dep" ] && ! curl -sfI -m 10 "https://codeload.github.com/$dep" >/dev/null; then
               sed -i '/"oxlint-plugin-anti-slop": "github:/d' package.json
               sed -i '/oxlint-plugin-anti-slop@0.1.2: config\/patches/d' pnpm-workspace.yaml
               corepack pnpm install --no-frozen-lockfile

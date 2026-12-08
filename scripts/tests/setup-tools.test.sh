@@ -14,6 +14,14 @@ pin=$(grep -oE '\[awesome-design-md\]="[^"]+"' "$SCRIPT" | sed -nE 's/.*@([0-9a-
 unpinned=$(grep -oE '\[[A-Za-z0-9-]+\]="[^"]+"' "$SCRIPT" | grep -vE '@[0-9a-f]{40}"$' || true)
 [ -z "$unpinned" ] || fail "unpinned entries: $unpinned"
 
+# An unknown name is refused with the list of known names, before anything is fetched.
+if out=$(TOOLS_DIR="$WORK/tools" "$SCRIPT" no-such-tool 2>&1); then fail "unknown tool name accepted"; fi
+grep -q "unknown tool: no-such-tool" <<<"$out" || fail "unknown name message: $out"
+grep -q "awesome-design-md" <<<"$out" || fail "unknown name message lacks the known names: $out"
+
+# A clone interrupted after git init (no HEAD yet) is retried, not reported as a broken repo.
+mkdir -p "$WORK/tools"; git init -q "$WORK/tools/awesome-design-md"
+
 # Fresh checkout lands on the pinned commit.
 TOOLS_DIR="$WORK/tools" "$SCRIPT" awesome-design-md >/dev/null
 got=$(git -C "$WORK/tools/awesome-design-md" rev-parse HEAD)

@@ -28,6 +28,8 @@ def check(root: Path) -> list[str]:
             problems.append(f"{entry.name}: .claude/skills/{entry.name} is a broken symlink")
         elif entry.is_dir():
             installed[entry.name] = entry
+        else:
+            problems.append(f"{entry.name}: not a skill folder (.claude/skills/{entry.name} is a file)")
 
     for name, path in installed.items():
         if name not in locked_dirs:

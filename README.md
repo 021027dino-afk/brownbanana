@@ -22,6 +22,26 @@ Claude Code 세션 구성(스킬 + 플러그인)을 보관하는 저장소입니
 
 출처와 해시는 `skills-lock.json`에 있습니다. 갱신: `npx skills add <저장소> --skill <이름>`
 
+## 도구 (`tools/`, git에는 안 올라감)
+
+`scripts/setup-tools.sh [이름...]`로 받아서 빌드합니다. 이름을 빼면 전부 받습니다.
+
+| 도구 | 저장소 | 실행 |
+|---|---|---|
+| Orca | stablyai/orca | `node tools/orca/out/cli/index.js` (데스크톱 앱 필요) |
+| AutoClip | zhouxiaoka/autoclip | `tools/.venvs/autoclip/bin/autoclip` |
+| CLI-Anything | HKUDS/CLI-Anything | `tools/.venvs/clihub/bin/cli-hub` |
+| AFFiNE | toeverything/AFFiNE | `.docker/selfhost/compose.yml`로 자체 호스팅 |
+| Forma | wrong-nebula/forma | `tools/forma/target/release/sculta` |
+| T3 Code | pingdotgg/t3code | `node tools/t3code/apps/server/dist/bin.mjs` |
+| Magpie | yetone/magpie | `tools/magpie/magpie` |
+| DeepTutor | HKUDS/DeepTutor | `tools/.venvs/deeptutor/bin/deeptutor` |
+| HyperFrames | heygen-com/hyperframes | `node tools/hyperframes/packages/cli/bin/hyperframes.mjs` |
+| Kiri | libracoder/kiri | `tools/kiri/target/release/kiri` |
+| claude-mem | thedotmack/claude-mem | `bun tools/claude-mem/plugin/scripts/worker-service.cjs start` |
+| Cursor 플러그인 | cursor/plugins | 파일만 (Cursor 전용) |
+| awesome-design-md | VoltAgent/awesome-design-md | 파일만 (DESIGN.md 134개) |
+
 ## 플러그인 (`.claude/settings.json`)
 
 - 마켓플레이스: `anthropics/claude-plugins-official`, `epoko77-ai/im-not-ai`, `morluto/rea`

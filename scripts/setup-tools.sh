@@ -4,18 +4,41 @@
 # Needs: git, node+corepack, bun, uv, cargo, go (GOTOOLCHAIN=auto fetches the needed Go).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-T="$ROOT/tools"; V="$T/.venvs"; mkdir -p "$T" "$V"
+T="${TOOLS_DIR:-$ROOT/tools}"; V="$T/.venvs"; mkdir -p "$T" "$V"
 
+# Pinned to the commits that were built and smoke-tested on 2026-12-08.
+# To update one: check the new commit, then change its SHA here.
 declare -A REPO=(
-  [orca]=stablyai/orca [autoclip]=zhouxiaoka/autoclip [CLI-Anything]=HKUDS/CLI-Anything
-  [AFFiNE]=toeverything/AFFiNE [forma]=wrong-nebula/forma [t3code]=pingdotgg/t3code
-  [magpie]=yetone/magpie [DeepTutor]=HKUDS/DeepTutor [hyperframes]=heygen-com/hyperframes
-  [kiri]=libracoder/kiri [claude-mem]=thedotmack/claude-mem [plugins]=cursor/plugins
-  [awesome-design-md]=VoltAgent/awesome-design-md
+  [orca]="stablyai/orca@6474340e6b604697e91abeeb3081a14fbdf08115"
+  [autoclip]="zhouxiaoka/autoclip@964975799f5decb8594bc75ba7770a4cfd91ea8a"
+  [CLI-Anything]="HKUDS/CLI-Anything@34f519533bc175d2fe287ab8316b0dd99bb9cc43"
+  [AFFiNE]="toeverything/AFFiNE@7974a1d1fbdf84209501709129d215d89060f74b"
+  [forma]="wrong-nebula/forma@afcc929145b9e225f439472562b7a4cecd4c4e9e"
+  [t3code]="pingdotgg/t3code@05d9838e9d5ca8616bd6a4f385cd1832f965fc18"
+  [magpie]="yetone/magpie@9aff4f13b6a27c89059ca32632cfd6507635e134"
+  [DeepTutor]="HKUDS/DeepTutor@2f3eada2f7e756d8ff1efa0045722357b6ecd3a6"
+  [hyperframes]="heygen-com/hyperframes@ca7744fd14c3d2ac246f9ddfa6e3e2c6af0df9ef"
+  [kiri]="libracoder/kiri@c5d1349f3fd6ad56810bca302d7f3c8d4031bb12"
+  [claude-mem]="thedotmack/claude-mem@2169963d0d5ce7064ba278e8ead8aaf89b8d4b27"
+  [plugins]="cursor/plugins@ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8"
+  [awesome-design-md]="VoltAgent/awesome-design-md@7bbe41f49bf73c902d5825b4374976c3be3f3f62"
 )
 names=("$@"); [ ${#names[@]} -eq 0 ] && names=("${!REPO[@]}")
 
-clone() { [ -d "$T/$1" ] || git clone --depth 1 "https://github.com/${REPO[$1]}.git" "$T/$1"; }
+# Fetch exactly the pinned commit; refuse an existing checkout at any other commit.
+clone() {
+  local repo=${REPO[$1]%@*} sha=${REPO[$1]#*@} dir="$T/$1"
+  if [ ! -d "$dir" ]; then
+    git init -q "$dir"
+    git -C "$dir" fetch -q --depth 1 "https://github.com/$repo.git" "$sha"
+    git -C "$dir" checkout -q --detach FETCH_HEAD
+  fi
+  local head; head=$(git -C "$dir" rev-parse HEAD)
+  if [ "$head" != "$sha" ]; then
+    echo "$1: $dir is at $head, pinned $sha; remove it or update the pin" >&2
+    return 1
+  fi
+}
 venv() { [ -d "$V/$1" ] || uv venv -q -p 3.13 "$V/$1"; }
 
 build() {

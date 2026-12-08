@@ -17,6 +17,7 @@ Claude Code 세션 구성(스킬 + 플러그인)을 보관하는 저장소입니
 | stitch 스킬 (16개) | google-labs-code/stitch-skills | Google Stitch 디자인 ↔ 코드 |
 | security-audit | cloudflare/security-audit-skill | 다단계 보안 감사 |
 | hallmark | Nutlope/hallmark | AI 티 안 나는 페이지 디자인 |
+| hyperframes 스킬 (9개) | heygen-com/hyperframes | HTML로 영상 제작·렌더 (`tools/hyperframes` CLI와 함께 사용) |
 
 `.claude/skills/`의 위 스킬들은 심링크가 아닌 복사본입니다.
 

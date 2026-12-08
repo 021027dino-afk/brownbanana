@@ -36,6 +36,9 @@ for (const [network, prefix] of [
   ["fec0::", 10],
   ["ff00::", 8],
   ["2001:db8::", 32],
+  // Local-use NAT64 is never publicly routed and may embed IPv4 at any of
+  // several offsets, so block it whole rather than decode it.
+  ["64:ff9b:1::", 48],
 ])
   blocked.addSubnet(network, prefix, "ipv6");
 
@@ -61,7 +64,39 @@ export function isPublicMediaUrl(value) {
 function isBlockedAddress(address) {
   const bare = address.split("%")[0];
   const family = isIP(bare);
-  return family === 0 || blocked.check(bare, family === 4 ? "ipv4" : "ipv6");
+  if (family === 0) return true;
+  if (family === 4) return blocked.check(bare, "ipv4");
+  if (blocked.check(bare, "ipv6")) return true;
+  const embedded = embeddedIPv4(bare);
+  return embedded !== null && blocked.check(embedded, "ipv4");
+}
+
+// Eight 16-bit groups of a valid IPv6 literal (dotted IPv4 tail allowed).
+function ipv6Groups(address) {
+  let text = address.toLowerCase();
+  const dotted = text.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/);
+  if (dotted) {
+    const [a, b, c, d] = dotted[2].split(".").map(Number);
+    text = `${dotted[1]}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const [head, tail] = text.split("::");
+  const parse = (part) => (part ? part.split(":").map((g) => parseInt(g, 16)) : []);
+  const left = parse(head);
+  const right = tail === undefined ? [] : parse(tail);
+  return [...left, ...Array(8 - left.length - right.length).fill(0), ...right];
+}
+
+const toIPv4 = (hi, lo) => [hi >> 8, hi & 0xff, lo >> 8, lo & 0xff].join(".");
+
+// IPv4 address an IPv6 address translates to, so it meets the IPv4 policy:
+// IPv4-mapped/compatible (::/96, ::ffff:0:0/96), NAT64 with the well-known
+// prefix (64:ff9b::/96) and 6to4 (2002::/16).
+function embeddedIPv4(address) {
+  const g = ipv6Groups(address);
+  if (g.slice(0, 5).every((x) => x === 0) && (g[5] === 0 || g[5] === 0xffff)) return toIPv4(g[6], g[7]);
+  if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) return toIPv4(g[6], g[7]);
+  if (g[0] === 0x2002) return toIPv4(g[1], g[2]);
+  return null;
 }
 
 function publicOnlyLookup(hostname, options, callback) {

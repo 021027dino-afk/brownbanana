@@ -15,7 +15,15 @@ test("rejects IPv6 addresses that embed a private or loopback IPv4", () => {
     "[2002:c0a8:101::1]", // 6to4 -> 192.168.1.1
     "[::127.0.0.1]", // IPv4-compatible -> 127.0.0.1
     "[::ffff:10.0.0.1]", // IPv4-mapped -> 10.0.0.1
+    "[::ffff:0:7f00:1]", // SIIT IPv4-translated -> 127.0.0.1
+    "[2001:0:4136:e378:8000:63bf:3fff:fdd2]", // Teredo tunnel
   ]) {
+    assert.equal(isPublicMediaUrl(`http://${host}/a.mp4`), false, host);
+  }
+});
+
+test("rejects IPv6 addresses outside global unicast 2000::/3", () => {
+  for (const host of ["[100::1]", "[4000::1]", "[e000::1]"]) {
     assert.equal(isPublicMediaUrl(`http://${host}/a.mp4`), false, host);
   }
 });

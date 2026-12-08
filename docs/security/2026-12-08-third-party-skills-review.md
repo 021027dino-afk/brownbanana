@@ -26,14 +26,15 @@
 - **수정 내용:**
   - IPv6 주소에 담긴 IPv4(IPv4 매핑·호환, NAT64 `64:ff9b::/96`, 6to4 `2002::/16`)를 꺼내서 IPv4 차단 목록으로도 검사한다.
   - 공개 경로가 없는 지역용 NAT64 `64:ff9b:1::/48`은 IPv4를 담는 위치가 여러 가지라 통째로 막았다.
+  - 자동 보안 검사의 두 번째 지적을 받아 IPv6는 기본 차단으로 바꿨다. IPv4를 꺼낼 수 있는 형식이 아니면 공개 유니캐스트 대역(`2000::/3`)만 허용한다. 그 안에서도 Teredo 터널(`2001::/32`)과 문서용 대역(`3fff::/20`)은 막는다. SIIT 변환 주소(`::ffff:0:0:0/96`)도 IPv4를 꺼내서 검사한다.
 - **테스트:**
-  - `media-fetch.test.mjs`를 새로 만들었다. 우회 주소 8개는 차단되고 공개 주소는 계속 허용되는지 확인한다.
+  - `media-fetch.test.mjs`를 새로 만들었다. 우회 주소 10개와 공개 유니캐스트 밖의 IPv6 주소 3개는 차단되고 공개 주소는 계속 허용되는지 확인한다.
   - 수정 전에 실패하는 것을 확인했다.
-  - 수정 후 media-use 테스트 412개가 통과했다(건너뜀 8개, 실패 0개).
+  - 수정 후 media-use 테스트 413개를 돌려 실패 0개였다(건너뜀 8개).
 
 **원래 저장소에 올릴 이슈 초안** (heygen-com/hyperframes, `skills/media-use`):
 
-> `isBlockedAddress` in `scripts/lib/media-fetch.mjs` checks IPv6 literals and DNS answers only against the IPv6 block list, so IPv6 forms that embed an IPv4 address pass: NAT64 `64:ff9b::7f00:1` (127.0.0.1), `64:ff9b::a9fe:a9fe` (169.254.169.254), 6to4 `2002:7f00:1::`, IPv4-compatible `::127.0.0.1`. On a network with a NAT64/6to4 path this reaches loopback, private ranges and cloud metadata. Suggested fix: extract the embedded IPv4 (mapped, compatible, 64:ff9b::/96, 2002::/16) and check it against the IPv4 list; block 64:ff9b:1::/48 outright.
+> `isBlockedAddress` in `scripts/lib/media-fetch.mjs` checks IPv6 literals and DNS answers only against the IPv6 block list, so IPv6 forms that embed an IPv4 address pass: NAT64 `64:ff9b::7f00:1` (127.0.0.1), `64:ff9b::a9fe:a9fe` (169.254.169.254), 6to4 `2002:7f00:1::`, IPv4-compatible `::127.0.0.1`. On a network with a NAT64/6to4 path this reaches loopback, private ranges and cloud metadata. Suggested fix: extract the embedded IPv4 (mapped, compatible, SIIT ::ffff:0:0:0/96, 64:ff9b::/96, 2002::/16) and check it against the IPv4 list; block 64:ff9b:1::/48 and Teredo 2001::/32 outright; otherwise allow only global unicast 2000::/3.
 
 ## 설정으로 대응한 것
 

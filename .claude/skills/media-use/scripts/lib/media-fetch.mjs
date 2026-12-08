@@ -39,6 +39,8 @@ for (const [network, prefix] of [
   // Local-use NAT64 is never publicly routed and may embed IPv4 at any of
   // several offsets, so block it whole rather than decode it.
   ["64:ff9b:1::", 48],
+  ["2001::", 32], // Teredo tunnels carry an obfuscated IPv4
+  ["3fff::", 20], // documentation
 ])
   blocked.addSubnet(network, prefix, "ipv6");
 
@@ -68,7 +70,9 @@ function isBlockedAddress(address) {
   if (family === 4) return blocked.check(bare, "ipv4");
   if (blocked.check(bare, "ipv6")) return true;
   const embedded = embeddedIPv4(bare);
-  return embedded !== null && blocked.check(embedded, "ipv4");
+  if (embedded !== null) return blocked.check(embedded, "ipv4");
+  // Deny by default: only global unicast (2000::/3) is reachable as IPv6.
+  return (ipv6Groups(bare)[0] & 0xe000) !== 0x2000;
 }
 
 // Eight 16-bit groups of a valid IPv6 literal (dotted IPv4 tail allowed).
@@ -89,11 +93,13 @@ function ipv6Groups(address) {
 const toIPv4 = (hi, lo) => [hi >> 8, hi & 0xff, lo >> 8, lo & 0xff].join(".");
 
 // IPv4 address an IPv6 address translates to, so it meets the IPv4 policy:
-// IPv4-mapped/compatible (::/96, ::ffff:0:0/96), NAT64 with the well-known
-// prefix (64:ff9b::/96) and 6to4 (2002::/16).
+// IPv4-mapped/compatible (::/96, ::ffff:0:0/96), SIIT-translated
+// (::ffff:0:0:0/96), NAT64 with the well-known prefix (64:ff9b::/96) and
+// 6to4 (2002::/16).
 function embeddedIPv4(address) {
   const g = ipv6Groups(address);
   if (g.slice(0, 5).every((x) => x === 0) && (g[5] === 0 || g[5] === 0xffff)) return toIPv4(g[6], g[7]);
+  if (g.slice(0, 4).every((x) => x === 0) && g[4] === 0xffff && g[5] === 0) return toIPv4(g[6], g[7]);
   if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) return toIPv4(g[6], g[7]);
   if (g[0] === 0x2002) return toIPv4(g[1], g[2]);
   return null;

@@ -1,0 +1,28 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: skills-lock.json matches .claude/skills
+        run: python3 scripts/check-skills.py && scripts/tests/check-skills.test.sh
+      - name: docs/index.html is current
+        run: scripts/tests/build-catalog.test.sh
+      - name: setup-tools.sh pins every tool
+        run: scripts/tests/setup-tools.test.sh
+      - name: media-use fetch guard
+        env:
+          HYPERFRAMES_NO_TELEMETRY: "1"
+        run: node --test .claude/skills/media-use/scripts/lib/media-fetch.test.mjs

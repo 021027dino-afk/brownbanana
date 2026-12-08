@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>brownbanana: 세션 구성 목록</title>
+<meta name="description" content="이 저장소로 여는 Claude Code 세션에 들어 있는 스킬 66개, 도구 13개, 플러그인과 MCP 서버.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="catalog.css">
+</head>
+<body>
+<!-- 이 파일은 scripts/build-catalog.py가 만듭니다. 직접 고치지 말고 스크립트를 다시 돌리세요. -->
+<a class="skip" href="#skills">본문으로 건너뛰기</a>
+<header class="nav container">
+  <a class="wordmark" href="#top">brownbanana</a>
+  <nav aria-label="목차">
+    <a href="#skills">스킬</a>
+    <a href="#tools">도구</a>
+    <a href="#plugins">플러그인</a>
+    <a href="#architecture">구조</a>
+    <a href="#security">보안</a>
+  </nav>
+</header>
+<main id="top">
+<section class="hero container">
+  <div class="hero-copy">
+    <h1>이 세션에 들어 있는 것</h1>
+    <p class="lead">스킬과 도구, 플러그인을 출처와 고정 커밋까지 한 쪽에 모았습니다.</p>
+    <div class="actions">
+      <a class="btn btn--primary" href="#skills">스킬 목록 보기</a>
+      <a class="btn" href="#architecture">구조도</a>
+    </div>
+  </div>
+  <dl class="panels readings">
+    <div><dt>스킬</dt><dd class="reading">66</dd><dd class="from"><code>skills-lock.json</code></dd></div>
+    <div><dt>도구</dt><dd class="reading">13</dd><dd class="from"><code>scripts/setup-tools.sh</code></dd></div>
+    <div><dt>출처 저장소</dt><dd class="reading">22</dd><dd class="from">스킬 10곳, 도구 13곳, 겹침 1곳</dd></div>
+  </dl>
+</section>
+<section id="skills" class="block container">
+  <div class="block-head">
+    <h2>스킬 66개</h2>
+    <p>출처 저장소별로 묶었습니다. 설명은 각 <code>SKILL.md</code>의 첫 문장입니다.</p>
+  </div>
+  <section class="source" aria-labelledby="src-anthropics-skills">
+    <div class="source-head">
+      <h3 id="src-anthropics-skills"><a href="https://github.com/anthropics/skills">anthropics/skills</a></h3>
+      <p>20개</p>
+    </div>
+    <ul class="panels rows">
+      <li><code class="id">academy-guide</code><span>Stop and check this skill before finishing any reply to a question about how to use Claude or a Claude product, it recommends matching courses…</span></li>
+      <li><code class="id">algorithmic-art</code><span>Creating algorithmic art using p5.js with seeded randomness and interactive parameter exploration.</span></li>
+      <li><code class="id">brand-guidelines</code><span>Applies Anthropic&#x27;s official brand colors and typography to any sort of artifact that may benefit from having Anthropic&#x27;s look-and-feel.</span></li>
+      <li><code class="id">canvas-design</code><span>Create beautiful visual art in .png and .pdf documents using design philosophy.</span></li>
+      <li><code class="id">claude-api</code><span>Reference for the Claude API / Anthropic SDK, model ids, pricing, params, streaming, tool use, MCP, agents, caching, token counting, model migration.</span></li>
+      <li><code class="id">discernment-nudge</code><span>After you give a substantive answer or draft that the user may act on, advice or recommendations, drafted artifacts such as goals, plans, pitches…</span></li>
+      <li><code class="id">doc-coauthoring</code><span>Guide users through a structured workflow for co-authoring documentation.</span></li>
+      <li><code class="id">docx</code><span>Use this skill whenever the user wants to create, read, edit, or manipulate Word documents (.docx files) or Word templates (.dotx files).</span></li>
+      <li><code class="id">frontend-design</code><span>Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one.</span></li>
+      <li><code class="id">internal-comms</code><span>A set of resources to help me write all kinds of internal communications, using the formats that my company likes to use.</span></li>
+      <li><code class="id">mcp-builder</code><span>Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools.</span></li>
+      <li><code class="id">pdf</code><span>Use this skill whenever the user wants to do anything with PDF files.</span></li>
+      <li><code class="id">pptx</code><span>Use this skill any time a .pptx or .potx file is involved in any way, as input, output, or both.</span></li>
+      <li><code class="id">skill-creator</code><span>Create new skills, modify and improve existing skills, and measure skill performance.</span></li>
+      <li><code class="id">slack-gif-creator</code><span>Knowledge and utilities for creating animated GIFs optimized for Slack.</span></li>
+      <li><code class="id">template-skill</code><span>Replace with description of the skill and when Claude should use it.</span></li>
+      <li><code class="id">theme-factory</code><span>Toolkit for styling artifacts with a theme.</span></li>
+      <li><code class="id">web-artifacts-builder</code><span>Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern frontend web technologies (React, Tailwind CSS…</span></li>
+      <li><code class="id">webapp-testing</code><span>Toolkit for interacting with and testing local web applications using Playwright.</span></li>
+      <li><code class="id">xlsx</code><span>Use this skill any time a spreadsheet file is the primary input or output.</span></li>
+    </ul>
+  </section>
+  <section class="source" aria-labelledby="src-google-labs-code-stitch-skills">
+    <div class="source-head">
+      <h3 id="src-google-labs-code-stitch-skills"><a href="https://github.com/google-labs-code/stitch-skills">google-labs-code/stitch-skills</a></h3>
+      <p>16개</p>
+    </div>
+    <ul class="panels rows">
+      <li><code class="id">design-md</code><span>Analyze Stitch projects and synthesize a semantic design system into DESIGN.md files</span></li>
+      <li><code class="id">enhance-prompt</code><span>Transforms vague UI ideas into polished, Stitch-optimized prompts.</span></li>
+      <li><code class="id">react-vite-dashboard</code><span>Convert Stitch designs into production React + Vite dashboards with TanStack Query, accessible tokens from DESIGN.md, and Web3-ready patterns…</span></li>
+      <li><code class="id">remotion</code><span>Generate walkthrough videos from Stitch projects using Remotion with smooth transitions, zooming, and text overlays</span></li>
+      <li><code class="id">shadcn-ui</code><span>Expert guidance for integrating and building applications with shadcn/ui components, including component discovery, installation, customization, and…</span></li>
+      <li><code class="id">site-md</code><span>Analyze a project description or site requirements and synthesize a project constitution into SITE.md for the Stitch Build Loop</span></li>
+      <li><code class="id">stitch-loop</code><span>Teaches agents to iteratively build websites using Stitch with an autonomous baton-passing loop pattern</span></li>
+      <li><code class="id">stitch::code-to-design</code><span>Convert frontend code (Vite, React, Angular, Vue, etc.) to a Stitch Design by chaining static HTML extraction, design system extraction, and file…</span></li>
+      <li><code class="id">stitch::extract-design-md</code><span>Extract a comprehensive design system (DESIGN.md) directly from frontend source code, React, Vue, Svelte, Angular, plain HTML/CSS, or any web…</span></li>
+      <li><code class="id">stitch::extract-static-html</code><span>Extract self-contained static HTML from a built web application or React components by inlining CSS and images.</span></li>
+      <li><code class="id">stitch::generate-design</code><span>Generate new screens from text prompts or images, edit existing screens with prompts and design system tokens, and generate design variants using…</span></li>
+      <li><code class="id">stitch::manage-design-system</code><span>Manage design systems in Stitch using MCP tools.</span></li>
+      <li><code class="id">stitch::react-components</code><span>Converts Stitch designs into modular Vite and React components, or syncs/updates existing React components to align with the latest Stitch designs…</span></li>
+      <li><code class="id">stitch::react-native</code><span>Convert Stitch HTML designs to React Native components, or syncs/updates existing native components to align with the latest Stitch designs, using…</span></li>
+      <li><code class="id">stitch::upload-to-stitch</code><span>Upload local assets (images, mockups, extracted HTML, design markdown) to a Stitch project.</span></li>
+      <li><code class="id">taste-design</code><span>Semantic Design System Skill for Google Stitch.</span></li>
+    </ul>
+  </section>
+  <section class="source" aria-labelledby="src-obra-superpowers">
+    <div class="source-head">
+      <h3 id="src-obra-superpowers"><a href="https://github.com/obra/superpowers">obra/superpowers</a></h3>
+      <p>15개</p>
+    </div>
+    <ul class="panels rows">
+      <li><code class="id">brainstorming</code><span>You MUST use this before any creative work - creating features, building components, adding functionality, modifying behavior, or planning anything…</span></li>
+      <li><code class="id">diagnosing-superpowers</code><span>Use when a superpowers session went wrong and your human partner wants to know why, repeated work, ignored plans, stumbles, poor results, a skill…</span></li>
+      <li><code class="id">dispatching-parallel-agents</code><span>Use when facing 2+ independent tasks that can be worked on without shared state or sequential dependencies</span></li>
+      <li><code class="id">executing-plans</code><span>Use when executing an implementation plan in the current session as the implementer yourself, your human partner chose inline execution, or no…</span></li>
+      <li><code class="id">finishing-a-development-branch</code><span>Use when implementation is complete, all tests pass, and you need to decide how to integrate the work</span></li>
+      <li><code class="id">receiving-code-review</code><span>Use when receiving code review feedback, before implementing suggestions, especially if feedback seems unclear or technically questionable - requires…</span></li>
+      <li><code class="id">requesting-code-review</code><span>Use when completing tasks, implementing major features, or before merging to verify work meets requirements</span></li>
+      <li><code class="id">subagent-driven-development</code><span>Use when executing implementation plans with independent tasks in the current session</span></li>
+      <li><code class="id">systematic-debugging</code><span>Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes</span></li>
+      <li><code class="id">test-driven-development</code><span>Use when implementing any feature or bugfix, before writing implementation code</span></li>
+      <li><code class="id">using-git-worktrees</code><span>Use when starting feature work that needs isolation from current workspace or before executing implementation plans - ensures an isolated workspace…</span></li>
+      <li><code class="id">using-superpowers</code><span>Use when starting any conversation - establishes how to find and use skills, requiring skill invocation before ANY response including clarifying…</span></li>
+      <li><code class="id">verification-before-completion</code><span>Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and…</span></li>
+      <li><code class="id">writing-plans</code><span>Use when you have a spec or requirements for a multi-step task, before touching code</span></li>
+      <li><code class="id">writing-skills</code><span>Use when creating new skills, editing existing skills, or verifying skills work before deployment</span></li>
+    </ul>
+  </section>
+  <section class="source" aria-labelledby="src-heygen-com-hyperframes">
+    <div class="source-head">
+      <h3 id="src-heygen-com-hyperframes"><a href="https://github.com/heygen-com/hyperframes">heygen-com/hyperframes</a></h3>
+      <p>9개</p>
+    </div>
+    <ul class="panels rows">
+      <li><code class="id">figma</code><span>Bring Figma into a HyperFrames video - rendered assets, brand tokens, components, storyboard frames as reconstructed motion (frames read as states…</span></li>
+      <li><code class="id">hyperframes</code><span>Read first to make, edit, animate or render any video with HyperFrames (HTML rendered to video), including launch films, explainers, music videos…</span></li>
+      <li><code class="id">hyperframes-cli</code><span>HyperFrames CLI - scaffold, check frames, edit timelines, preview, render, share and project history; read JSON and recover from failures.</span></li>
+      <li><code class="id">hyperframes-registry</code><span>About 450 ready-made HyperFrames blocks and components installed as editable source - transitions, overlays, titles, kinetic type, captions, charts…</span></li>
+      <li><code class="id">media-use</code><span>Get or make any media for a HyperFrames video - music, sound effects, images, icons, logos, voiceover, avatar and generated video, transcripts…</span></li>
+      <li><code class="id">remotion-to-hyperframes</code><span>Bring existing video code or footage into HyperFrames and verify it frame by frame against the original - Remotion first, also Motion Canvas, Lottie…</span></li>
+      <li><code class="id">reverse-any-video</code><span>Rebuild any video file as an editable HyperFrames project - motion graphics, talking heads, live action or AI-generated footage - checked against the…</span></li>
+      <li><code class="id">slideshow</code><span>Build a HyperFrames slideshow to present live - slides, fragment reveals, branching hotspots and presenter mode with speaker notes, served by…</span></li>
+      <li><code class="id">style-sampling</code><span>Make a new episode in a proven video style - Collage Explainer, Finance Explainer, Animated Science Explainer, 3D Brand Explainer, 3D True Crime - on…</span></li>
+    </ul>
+  </section>
+  <section class="source" aria-labelledby="src-cathrynlavery-diagram-design">
+    <div class="source-head">
+      <h3 id="src-cathrynlavery-diagram-design"><a href="https://github.com/cathrynlavery/diagram-design">cathrynlavery/diagram-design</a></h3>
+      <p>1개</p>
+    </div>
+    <ul class="panels rows">
+      <li><code class="id">diagram-design</code><span>Create branded architecture, architecture delta, IT current-state, flowchart, sequence, state machine, ER/data model, steps, timeline, git graph…</span></li>
+    </ul>
+  </section>
+  <section class="source" aria-labelledby="src-cloudflare-security-audit-skill">
+    <div class="source-head">
+      <h3 id="src-cloudflare-security-audit-skill"><a href="https://github.com/cloudflare/security-audit-skill">cloudflare/security-audit-skill</a></h3>
+      <p>1개</p>
+    </div>
+    <ul class="panels rows">
+      <li><code class="id">security-audit</code><span>Security guidance and vulnerability review for codebases, APIs, services, CLI tools, libraries, and daemons.</span></li>
+    </ul>
+  </section>
+  <section class="source" aria-labelledby="src-mvanhorn-last30days-skill">
+    <div class="source-head">
+      <h3 id="src-mvanhorn-last30days-skill"><a href="https://github.com/mvanhorn/last30days-skill">mvanhorn/last30days-skill</a></h3>
+      <p>1개</p>
+    </div>
+    <ul class="panels rows">
+      <li><code class="id">last30days</code><span>Research the last 30 days; doctor diagnoses broken sources.</span></li>
+    </ul>
+  </section>
+  <section class="source" aria-labelledby="src-nextlevelbuilder-ui-ux-pro-max-skill">
+    <div class="source-head">
+      <h3 id="src-nextlevelbuilder-ui-ux-pro-max-skill"><a href="https://github.com/nextlevelbuilder/ui-ux-pro-max-skill">nextlevelbuilder/ui-ux-pro-max-skill</a></h3>
+      <p>1개</p>
+    </div>
+    <ul class="panels rows">
+      <li><code class="id">ui-ux-pro-max</code><span>UI/UX design intelligence for web, mobile, and desktop.</span></li>
+    </ul>
+  </section>
+  <section class="source" aria-labelledby="src-Nutlope-hallmark">
+    <div class="source-head">
+      <h3 id="src-Nutlope-hallmark"><a href="https://github.com/Nutlope/hallmark">Nutlope/hallmark</a></h3>
+      <p>1개</p>
+    </div>
+    <ul class="panels rows">
+      <li><code class="id">hallmark</code><span>Design skill for websites and new pages that look designed, not generated.</span></li>
+    </ul>
+  </section>
+  <section class="source" aria-labelledby="src-pbakaus-impeccable">
+    <div class="source-head">
+      <h3 id="src-pbakaus-impeccable"><a href="https://github.com/pbakaus/impeccable">pbakaus/impeccable</a></h3>
+      <p>1개</p>
+    </div>
+    <ul class="panels rows">
+      <li><code class="id">impeccable</code><span>Use when the user wants to design, redesign, shape, critique, audit, polish, simplify, harden, animate, or otherwise improve a frontend interface…</span></li>
+    </ul>
+  </section>
+</section>
+<section id="tools" class="block container">
+  <div class="block-head">
+    <h2>도구 13개</h2>
+    <p><code>scripts/setup-tools.sh [이름]</code>로 받아 빌드합니다. 받은 폴더가 고정 커밋과 다르면 멈춥니다.</p>
+  </div>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">도구</th><th scope="col">저장소</th><th scope="col">고정 커밋</th><th scope="col">실행</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Orca</th><td><a href="https://github.com/stablyai/orca">stablyai/orca</a></td><td><code class="sha" title="6474340e6b604697e91abeeb3081a14fbdf08115">6474340e6b60</code></td><td><code>node tools/orca/out/cli/index.js</code> (데스크톱 앱 필요)</td></tr>
+      <tr><th scope="row">AutoClip</th><td><a href="https://github.com/zhouxiaoka/autoclip">zhouxiaoka/autoclip</a></td><td><code class="sha" title="964975799f5decb8594bc75ba7770a4cfd91ea8a">964975799f5d</code></td><td><code>tools/.venvs/autoclip/bin/autoclip</code></td></tr>
+      <tr><th scope="row">CLI-Anything</th><td><a href="https://github.com/HKUDS/CLI-Anything">HKUDS/CLI-Anything</a></td><td><code class="sha" title="34f519533bc175d2fe287ab8316b0dd99bb9cc43">34f519533bc1</code></td><td><code>tools/.venvs/clihub/bin/cli-hub</code></td></tr>
+      <tr><th scope="row">AFFiNE</th><td><a href="https://github.com/toeverything/AFFiNE">toeverything/AFFiNE</a></td><td><code class="sha" title="7974a1d1fbdf84209501709129d215d89060f74b">7974a1d1fbdf</code></td><td><code>.docker/selfhost/compose.yml</code>로 자체 호스팅</td></tr>
+      <tr><th scope="row">Forma</th><td><a href="https://github.com/wrong-nebula/forma">wrong-nebula/forma</a></td><td><code class="sha" title="afcc929145b9e225f439472562b7a4cecd4c4e9e">afcc929145b9</code></td><td><code>tools/forma/target/release/sculta</code></td></tr>
+      <tr><th scope="row">T3 Code</th><td><a href="https://github.com/pingdotgg/t3code">pingdotgg/t3code</a></td><td><code class="sha" title="05d9838e9d5ca8616bd6a4f385cd1832f965fc18">05d9838e9d5c</code></td><td><code>node tools/t3code/apps/server/dist/bin.mjs</code></td></tr>
+      <tr><th scope="row">Magpie</th><td><a href="https://github.com/yetone/magpie">yetone/magpie</a></td><td><code class="sha" title="9aff4f13b6a27c89059ca32632cfd6507635e134">9aff4f13b6a2</code></td><td><code>tools/magpie/magpie</code></td></tr>
+      <tr><th scope="row">DeepTutor</th><td><a href="https://github.com/HKUDS/DeepTutor">HKUDS/DeepTutor</a></td><td><code class="sha" title="2f3eada2f7e756d8ff1efa0045722357b6ecd3a6">2f3eada2f7e7</code></td><td><code>tools/.venvs/deeptutor/bin/deeptutor</code></td></tr>
+      <tr><th scope="row">HyperFrames</th><td><a href="https://github.com/heygen-com/hyperframes">heygen-com/hyperframes</a></td><td><code class="sha" title="ca7744fd14c3d2ac246f9ddfa6e3e2c6af0df9ef">ca7744fd14c3</code></td><td><code>node tools/hyperframes/packages/cli/bin/hyperframes.mjs</code></td></tr>
+      <tr><th scope="row">Kiri</th><td><a href="https://github.com/libracoder/kiri">libracoder/kiri</a></td><td><code class="sha" title="c5d1349f3fd6ad56810bca302d7f3c8d4031bb12">c5d1349f3fd6</code></td><td><code>tools/kiri/target/release/kiri</code></td></tr>
+      <tr><th scope="row">claude-mem</th><td><a href="https://github.com/thedotmack/claude-mem">thedotmack/claude-mem</a></td><td><code class="sha" title="2169963d0d5ce7064ba278e8ead8aaf89b8d4b27">2169963d0d5c</code></td><td><code>bun tools/claude-mem/plugin/scripts/worker-service.cjs start</code></td></tr>
+      <tr><th scope="row">Cursor 플러그인</th><td><a href="https://github.com/cursor/plugins">cursor/plugins</a></td><td><code class="sha" title="ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8">ecaecf2a4bcd</code></td><td>파일만 (Cursor 전용)</td></tr>
+      <tr><th scope="row">awesome-design-md</th><td><a href="https://github.com/VoltAgent/awesome-design-md">VoltAgent/awesome-design-md</a></td><td><code class="sha" title="7bbe41f49bf73c902d5825b4374976c3be3f3f62">7bbe41f49bf7</code></td><td>파일만 (DESIGN.md 134개)</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+<section id="plugins" class="block container">
+  <div class="block-head">
+    <h2>플러그인과 MCP 서버</h2>
+    <p><code>.claude/settings.json</code>과 <code>.mcp.json</code>에서 켠 것만 적었습니다.</p>
+  </div>
+  <div class="panels split">
+    <div><h3><a href="https://github.com/anthropics/claude-plugins-official">anthropics/claude-plugins-official</a></h3><ul class="ids"><li><code>code-review</code></li><li><code>code-simplifier</code></li><li><code>commit-commands</code></li><li><code>feature-dev</code></li><li><code>hookify</code></li><li><code>plugin-dev</code></li><li><code>pr-review-toolkit</code></li><li><code>security-guidance</code></li><li><code>skill-creator</code></li></ul></div>
+    <div><h3><a href="https://github.com/epoko77-ai/im-not-ai">epoko77-ai/im-not-ai</a></h3><ul class="ids"><li><code>humanize-korean</code></li></ul></div>
+    <div><h3><a href="https://github.com/morluto/rea">morluto/rea</a></h3><ul class="ids"><li><code>rea</code></li></ul></div>
+    <div><h3>MCP 서버</h3><ul class="ids"><li><code>chrome-devtools</code></li></ul><p>실행: <code>bash scripts/chrome-devtools-mcp.sh</code></p></div>
+  </div>
+</section>
+<section id="architecture" class="block container">
+  <div class="block-head">
+    <h2>구조</h2>
+    <p>스킬은 잠금 파일로, 도구는 고정 커밋으로 들어옵니다. PR마다 둘 다 검사합니다.</p>
+  </div>
+  <iframe class="diagram" src="architecture.html" title="저장소 구조도"></iframe>
+  <p class="note"><a href="architecture.html">구조도만 따로 열기</a></p>
+</section>
+<section id="security" class="block container">
+  <div class="block-head">
+    <h2>보안 검토</h2>
+    <p>새로 들인 스킬을 읽고 고친 것과 남은 위험을 적었습니다.</p>
+  </div>
+  <ul class="panels rows">
+    <li><code class="id">media-use</code><span>내부망 주소를 IPv6 안에 숨겨 받는 우회를 막고, 2000::/3 밖의 IPv6는 거부합니다.</span></li>
+    <li><code class="id">settings.json</code><span>HyperFrames 원격 수집을 <code>HYPERFRAMES_NO_TELEMETRY</code>, <code>DO_NOT_TRACK</code>으로 끕니다.</span></li>
+    <li><code class="id">setup-tools.sh</code><span>도구 저장소를 확인한 커밋에 고정합니다. 그 아래 npm, pip, cargo 의존성은 아직 읽지 않았습니다.</span></li>
+    <li><code class="id">skills-lock.json</code><span>스킬을 갱신하면 위 수정이 덮일 수 있습니다. PR마다 잠금과 설치본을 맞춰 봅니다.</span></li>
+  </ul>
+  <p class="note"><a href="security/2026-12-08-third-party-skills-review.md">검토 문서 전체 읽기</a></p>
+</section>
+</main>
+<footer class="footer container">
+  <div>
+    <p class="wordmark">brownbanana</p>
+    <p>이 쪽은 <code>scripts/build-catalog.py</code>가 만듭니다.</p>
+  </div>
+  <div>
+    <h2>정의 파일</h2>
+    <ul>
+      <li><a href="../skills-lock.json">skills-lock.json</a></li>
+      <li><a href="../scripts/setup-tools.sh">scripts/setup-tools.sh</a></li>
+      <li><a href="../.claude/settings.json">.claude/settings.json</a></li>
+      <li><a href="../.mcp.json">.mcp.json</a></li>
+    </ul>
+  </div>
+  <div>
+    <h2>검사</h2>
+    <ul>
+      <li><a href="../scripts/check-skills.py">scripts/check-skills.py</a></li>
+      <li><a href="../scripts/tests/">scripts/tests/</a></li>
+      <li><a href="../.github/workflows/checks.yml">checks.yml</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

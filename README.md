@@ -23,6 +23,8 @@ Claude Code 세션 구성(스킬 + 플러그인)을 보관하는 저장소입니
 
 출처와 해시는 `skills-lock.json`에 있습니다. 갱신: `npx skills add <저장소> --skill <이름>`
 
+스킬을 추가하거나 갱신한 뒤에는 `scripts/check-skills.py`로 `skills-lock.json`과 `.claude/skills/`가 맞는지 확인하세요. `npx skills add`가 다른 스킬의 기록까지 바꾸는 일이 있습니다. PR마다 GitHub Actions(`.github/workflows/checks.yml`)가 이 검사와 도구 고정 검사, media-use 다운로드 차단 테스트를 돌립니다.
+
 ## 도구 (`tools/`, git에는 안 올라감)
 
 `scripts/setup-tools.sh [이름...]`로 받아서 빌드합니다. 이름을 빼면 전부 받습니다. 각 저장소는 빌드와 동작을 확인한 커밋으로 고정돼 있고, 이미 받은 폴더가 다른 커밋이면 멈춥니다. 고정 커밋을 바꾸려면 새 커밋을 확인한 뒤 스크립트의 SHA를 고치세요. 검사: `scripts/tests/setup-tools.test.sh`

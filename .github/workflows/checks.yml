@@ -1,0 +1,26 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: skills-lock.json matches .claude/skills
+        run: python3 scripts/check-skills.py && scripts/tests/check-skills.test.sh
+      - name: setup-tools.sh pins every tool
+        run: scripts/tests/setup-tools.test.sh
+      - name: media-use fetch guard
+        env:
+          HYPERFRAMES_NO_TELEMETRY: "1"
+        run: node --test .claude/skills/media-use/scripts/lib/media-fetch.test.mjs

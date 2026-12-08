@@ -2,6 +2,8 @@
 
 Claude Code 세션 구성(스킬 + 플러그인)을 보관하는 저장소입니다. 이 저장소로 세션을 열면 아래 구성이 자동으로 적용됩니다.
 
+전체 목록은 `docs/index.html`(스킬 설명, 도구 고정 커밋, 플러그인, 구조도)에서 볼 수 있습니다. 이 쪽은 `scripts/build-catalog.py`가 `skills-lock.json`, `scripts/setup-tools.sh`, 아래 도구 표, `.claude/settings.json`, `.mcp.json`에서 만듭니다. 스킬이나 도구를 바꾸면 스크립트를 다시 돌리세요. PR 검사가 낡은 쪽을 잡습니다.
+
 ## 스킬 (`.agents/skills/`, `.claude/skills/`는 심링크)
 
 | 스킬 | 출처 | 용도 |
@@ -23,7 +25,7 @@ Claude Code 세션 구성(스킬 + 플러그인)을 보관하는 저장소입니
 
 출처와 해시는 `skills-lock.json`에 있습니다. 갱신: `npx skills add <저장소> --skill <이름>`
 
-스킬을 추가하거나 갱신한 뒤에는 `scripts/check-skills.py`로 `skills-lock.json`과 `.claude/skills/`가 맞는지 확인하세요. `npx skills add`가 다른 스킬의 기록까지 바꾸는 일이 있습니다. PR마다 GitHub Actions(`.github/workflows/checks.yml`)가 이 검사와 도구 고정 검사, media-use 다운로드 차단 테스트를 돌립니다.
+스킬을 추가하거나 갱신한 뒤에는 `scripts/check-skills.py`로 `skills-lock.json`과 `.claude/skills/`가 맞는지 확인하세요. `npx skills add`가 다른 스킬의 기록까지 바꾸는 일이 있습니다. PR마다 GitHub Actions(`.github/workflows/checks.yml`)가 이 검사와 목록 쪽 최신 여부, 도구 고정 검사, media-use 다운로드 차단 테스트를 돌립니다.
 
 ## 도구 (`tools/`, git에는 안 올라감)
 

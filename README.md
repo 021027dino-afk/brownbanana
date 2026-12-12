@@ -35,3 +35,7 @@ Claude Code 세션 구성(스킬 + 플러그인)을 보관하는 저장소입니
 ## 원칙
 
 기능이 겹치는 스킬·플러그인은 설치하지 않습니다.
+
+## 게임 개발 (`game-kit/`)
+
+게임은 게임마다 새 프로젝트로 만듭니다. `bash game-kit/new-game.sh <새 폴더> [godot|unreal|none]`이 Claude Code Game Studios 템플릿과 엔진 연동(Godot MCP, Epic 공식 Unreal 플러그인)을 세팅합니다. 음악(ACE-Step), 모션(MotionBricks) 같은 GPU 도구의 설치 방법도 [`game-kit/README.md`](game-kit/README.md)에 있습니다.

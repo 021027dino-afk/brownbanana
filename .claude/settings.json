@@ -10,7 +10,9 @@
     "plugin-dev@claude-plugins-official": true,
     "hookify@claude-plugins-official": true,
     "humanize-korean@im-not-ai": true,
-    "rea@rea": true
+    "rea@rea": true,
+    "astryx@astryx": true,
+    "21st@21st-dev": true
   },
   "extraKnownMarketplaces": {
     "claude-plugins-official": {
@@ -30,6 +32,20 @@
         "source": "github",
         "repo": "morluto/rea",
         "ref": "6d408c048006c54f7e4ca371e78caee3f0d6c43a"
+      }
+    },
+    "astryx": {
+      "source": {
+        "source": "github",
+        "repo": "meta/astryx",
+        "ref": "ad4c139ae2d3f64bac901f5e78d366991be05818"
+      }
+    },
+    "21st-dev": {
+      "source": {
+        "source": "github",
+        "repo": "21st-dev/magic-mcp",
+        "ref": "4c9de1cef4d47d37a5a5a02880c93e4a8c3b0847"
       }
     }
   },

@@ -152,7 +152,8 @@ def run(i, overrides={}):
         outer=m&~ndi.binary_erosion(A,iterations=2)
         al=np.where(outer,af,al)
         res.append((nm,img,(al*255).astype(np.uint8)))
-    info=dict(box=[x,y,w,h],parts=list(parts.keys()),skin=sk.tolist())
+    skin_rgb=np.median(a[cy-6:cy+6,cx-6:cx+6].reshape(-1,3),0)
+    info=dict(box=[x,y,w,h],parts=list(parts.keys()),skin=sk.tolist(),skin_rgb=skin_rgb.tolist(),chin=int(chin),ftop=int(ftop),fx0=int(fx0),fx1=int(fx1),alpha=alpha,ecx=float(ecx),ecy=float(ecy))
     return a,res,info
 
 NAMES={'back_hair':'뒷머리','body':'몸_옷','face':'얼굴','mouth':'입','browL':'눈썹_L','browR':'눈썹_R','eyeL':'눈_L','eyeR':'눈_R','front_hair':'앞머리'}

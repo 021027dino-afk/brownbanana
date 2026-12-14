@@ -20,13 +20,14 @@ def render(i,N=24,size=340):
     cx1=min(W,cx0+cw); cy1=min(H,cy0+ch)
     Hc,Wc=cy1-cy0,cx1-cx0
     L=[(nm,np.dstack([img,al])[cy0:cy1,cx0:cx1].copy(),grp) for nm,img,al,grp in st]
-    piv=(x+w/2-cx0, chin+0.12*h-cy0)
+    nb=info.get('neck_base',int(chin+0.3*h))
+    piv=(x+w/2-cx0, nb-cy0)
     chin_c=chin-cy0
     head={'얼굴','입_다문','입안','혀','윗니','입_테두리','흰자','눈동자','아랫속눈썹','윗속눈썹','감은눈','눈썹_L','눈썹_R','안경'}
     frames=[]
     for f in range(N):
         t=f/N
-        th=7*math.sin(2*math.pi*t)
+        th=6*math.sin(2*math.pi*t)
         sway=lambda yy: 4*math.sin(2*math.pi*t-0.9)*np.clip((yy-chin_c)/(1.5*h),0,1)
         hairw=lambda yy,lo: th*np.clip(1-(yy-(chin_c-0.2*h))/(2.0*h)*(1-lo),lo,1)
         blink=f in (7,8,19)
@@ -38,6 +39,8 @@ def render(i,N=24,size=340):
         M_side=wmap(Hc,Wc,piv,lambda yy: hairw(yy,0.25),sway)
         bp=(Wc/2,Hc*1.6)
         breath=1+0.008*math.sin(2*math.pi*t*2)
+        nbc=nb-cy0
+        M_neck=wmap(Hc,Wc,piv,lambda yy: th*np.clip((nbc-yy)/max(1.0,(nbc-chin_c)),0,1))
         M_body=wmap(Hc,Wc,bp,lambda yy: np.full_like(yy,0.12*th))
         M_body=(M_body[0],(M_body[1]-bp[1])/breath+bp[1])
         canvas=np.zeros((Hc,Wc,4),np.float32); canvas[...,:3]=(236,236,240); canvas[...,3]=255
@@ -55,14 +58,19 @@ def render(i,N=24,size=340):
                 if scl: src=src.copy(); src[...,3]=np.minimum(src[...,3],scl[0][...,3])
             if nm in head: o=warp(src,M_head)
             elif nm=='앞머리': o=warp(src,M_front)
+            elif nm=='목': o=warp(src,M_neck)
             elif nm=='뒷머리': o=warp(src,M_back)
             elif nm=='옷위_머리카락': o=warp(src,M_side)
             elif nm.startswith('팔'):
                 s=1 if nm=='팔_L' else -1
-                ang=0.12*th+1.5*s*math.sin(2*math.pi*t+0.5)
+                swing=1.2*s*math.sin(2*math.pi*t+0.5)
                 ys,xs=np.where(rgba[...,3]>0)
-                sp=(xs.mean(),ys.min()) if len(xs) else bp
-                Ma=wmap(Hc,Wc,sp,lambda yy: np.full_like(yy,ang)); o=warp(src,Ma)
+                if len(xs):
+                    top=ys.min(); sp=(np.median(xs[ys<top+20]),top)
+                    ln=max(1.0,ys.max()-top)
+                    Ma=wmap(Hc,Wc,sp,lambda yy: swing*np.clip((yy-top-0.15*ln)/(0.85*ln),0,1))
+                    o=warp(warp(src,Ma),M_body)
+                else: o=warp(src,M_body)
             else: o=warp(src,M_body)
             al=o[...,3:4].astype(np.float32)/255
             canvas[...,:3]=canvas[...,:3]*(1-al)+o[...,:3]*al

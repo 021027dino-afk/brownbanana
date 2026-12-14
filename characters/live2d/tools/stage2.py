@@ -263,6 +263,35 @@ def build(i):
     st=[]
     st.append(('뒷머리',bimg,outer(bmask),None))
     st.append(('몸_옷',bodyimg,outer(bodymask),None))
+    # ---- neck: hidden neck fill under the chin + visible skin neck below it ----
+    lab_n=labd(a); dskn=np.sqrt(((lab_n-np.array(info['skin']))**2).sum(2))
+    ecx=(info['fx0']+info['fx1'])/2; fw=info['fx1']-info['fx0']; chin=info['chin']
+    top=int(chin-0.30*h); bot=int(chin+0.45*h)
+    xs0,xs1=int(ecx-0.30*fw),int(ecx+0.30*fw)
+    hid=np.zeros_like(A); hid[top:chin+1,xs0:xs1]=True; hid&=bodymask
+    dab=np.sqrt((lab_n[:,:,1]-info['skin'][1])**2+(lab_n[:,:,2]-info['skin'][2])**2)
+    cand=Ly['body'][1]&(dab<15)&(lab_n[:,:,0]>0.55*info['skin'][0])&(lab_n[:,:,0]<info['skin'][0]+6)&(lab_n[:,:,1]>=info['skin'][1]-3)&~(armL|armR)
+    cand[:chin-2]=False; cand[bot:]=False; cand[:,:xs0]=False; cand[:,xs1:]=False
+    real=np.zeros_like(A)
+    lb,nn=ndi.label(cand)
+    if nn:
+        sy=min(H-1,chin+2); seeds=set(np.unique(lb[sy:sy+int(0.1*h),int(ecx-0.12*fw):int(ecx+0.12*fw)]))-{0}
+        if seeds:
+            real=np.isin(lb,list(seeds))
+            real=ndi.binary_opening(real,iterations=1)
+            rows=real.sum(1); seg=rows[chin:int(chin+0.10*h)]
+            base=np.median(seg[seg>0]) if (seg>0).any() else 0
+            for r in range(int(chin+0.05*h),bot):
+                if (base and rows[r]>1.4*base) or rows[r]>0.62*fw: real[r:]=False; break
+            real=ndi.binary_fill_holes(ndi.binary_closing(real,iterations=2))&bodymask
+    neck=hid|real
+    if neck.sum()>200:
+        ys_=np.where(neck.any(1))[0]; nb=ys_.max()
+        nal=neck.astype(np.float32)
+        fade=np.clip((nb-np.arange(H))/12.0,0,1)[:,None]   # fade last 12px into the body
+        nal=(nal*fade*255).astype(np.uint8)
+        st.append(('목',bodyimg,nal,None))
+        info['neck_base']=int(nb); info['neck_top']=int(ys_.min())
     st.append(('팔_L',aLimg,outer(aLm),None))
     st.append(('팔_R',aRimg,outer(aRm),None))
     if side.sum()>200: st.append(('옷위_머리카락',sideimg,outer(sidem),None))

@@ -51,16 +51,14 @@ for side,(bx,by,sx,sy,tx,ty) in (('L',(437,237,449,249,452,232)),('R',(551,231,5
     hl+=f'<g id="hl_{side}"><circle id="glow_{side}" cx="{bx}" cy="{by}" r="5.5" fill="#FFFFFF" opacity="0.45"/><circle cx="{bx}" cy="{by}" r="3.1" fill="#FFFFFF"/><circle cx="{sx}" cy="{sy}" r="1.6" fill="#FFFFFF" opacity="0.9"/><path d="{star(tx,ty,4.2)}" fill="#FFFFFF" opacity="0.95"/></g>'
 layers['01_eye_highlight']=svg(hl)
 # ---------- forehead shadow ----------
-FI={nm:img for nm,img,al,g in st}['얼굴']
-skinc=np.array([244,224,215])
-face=(L['얼굴']>127)&(np.abs(FI.astype(int)-skinc).max(2)<40)
-ell=np.zeros((H,W),np.uint8); top_=int(np.where((L['얼굴']>127).any(1))[0].min()); cv2.ellipse(ell,(int((info['fx0']+info['fx1'])/2),int((top_+info['chin'])/2)),(int((info['fx1']-info['fx0'])/2)+22,int((info['chin']-top_)/2*1.05)),0,0,360,1,-1)
-face&=ell>0
-fm=face.copy(); fm[:125]=False; fm[234:]=False
-fm=ndi.binary_opening(fm,iterations=2); fm=ndi.binary_fill_holes(ndi.binary_closing(fm,iterations=4))
-d=contour_path(fm,eps=1.2,minarea=200)
-defs='<linearGradient id="fhG" x1="0" y1="125" x2="0" y2="228" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#141226" stop-opacity="0.75"/><stop offset="0.6" stop-color="#141226" stop-opacity="0.32"/><stop offset="1" stop-color="#141226" stop-opacity="0"/></linearGradient>'
-layers['01_forehead_shadow']=svg(f'<path d="{d}" fill="url(#fhG)"/>',defs)
+# wide soft panel under the front hair: X 380-640, Y 120-245, #0D0B1A 70% -> 0%, edges faded by blur
+FH=dict(x0=380,y0=120,x1=640,y1=245,blur=8)
+defs=('<linearGradient id="fhG" x1="0" y1="120" x2="0" y2="245" gradientUnits="userSpaceOnUse">'
+      '<stop offset="0" stop-color="#0D0B1A" stop-opacity="0.7"/><stop offset="0.55" stop-color="#0D0B1A" stop-opacity="0.38"/>'
+      '<stop offset="1" stop-color="#0D0B1A" stop-opacity="0"/></linearGradient>'
+      '<filter id="fhB" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>')
+fx0,fy0,fx1,fy1=FH['x0']+10,FH['y0']+8,FH['x1']-10,FH['y1']-6
+layers['01_forehead_shadow']=svg(f'<rect id="forehead_shadow_panel" x="{fx0}" y="{fy0}" width="{fx1-fx0}" height="{fy1-fy0}" rx="44" ry="40" fill="url(#fhG)" filter="url(#fhB)"/>',defs)
 # ---------- happy eyes ----------
 def happy(p0,apex,p2,thick,flick):
     cy_up=(4*apex[1]-p0[1]-p2[1])/2; cx=(4*apex[0]-p0[0]-p2[0])/2
@@ -84,6 +82,7 @@ layers['01_mouth_open']=svg(f'<g id="mouth_open"><path id="mouth_inside" d="{sha
 # ---------- bare hands ----------
 A=info['alpha']>127
 lum=base.mean(2)
+CUT={'L':[(40,1211),(90,1212),(119,1226),(123,1236),(150,1236)],'R':[(840,1236),(880,1236),(886,1226),(925,1212),(980,1211)]}
 def hand(side):
     if side=='L': box=(30,140,1200,1452); seed=(95,1300); sl=((60,1209),(140,1219))
     else: box=(850,965,1200,1452); seed=(915,1300); sl=((855,1219),(935,1211))
@@ -94,20 +93,33 @@ def hand(side):
     fg&=yy>lineY
     lb,_=ndi.label(fg); m=lb==lb[seed[1],seed[0]]
     m=ndi.binary_fill_holes(ndi.binary_closing(m,iterations=2))
-    # extend 20px up under the sleeve (rounded)
-    rows=np.where(m.any(1))[0]; top=rows.min(); xs=np.where(m[top+6])[0]
-    ext=np.zeros_like(m); cxm=(xs.min()+xs.max())/2; rw=(xs.max()-xs.min())/2+1
-    cv2.ellipse(ext.view(np.uint8),(int(cxm),int(top+6)),(int(rw),22),0,180,360,1,-1)
-    ext[top+6:top+10,int(xs.min()):int(xs.max())+1]=True
-    armm=L['팔_L' if side=='L' else '팔_R']>127
-    m|=ext.astype(bool)&ndi.binary_dilation(armm,iterations=1)
     m=ndi.binary_opening(m,iterations=1)
+    # sleeve cuff bottom line traced on GUIDE_base: everything above it is sleeve
+    cut=np.array(CUT[side],float)
+    cy=np.interp(xx[0],cut[:,0],cut[:,1])
+    m&=yy>=cy[None,:]
     return m
 hands={}
 for side in ('L','R'):
     m=hand(side)
-    ms=cv2.GaussianBlur(m.astype(np.float32),(0,0),1.3)>0.5; hands[side]=ms
+    ms=cv2.GaussianBlur(m.astype(np.float32),(0,0),1.3)>0.5
+    cut=np.array(CUT[side],float); cyl=np.interp(np.arange(W),cut[:,0],cut[:,1])
+    ms&=np.arange(H)[:,None]>=cyl[None,:]
+    hands[side]=ms
     body=contour_path(ms,eps=1.0,minarea=200)
+    cs_,_=cv2.findContours(ms.astype(np.uint8),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); cc=max(cs_,key=cv2.contourArea)
+    cc=cv2.approxPolyDP(cc,1.0,True)[:,0,:].astype(float)
+    oncut=np.array([abs(p[1]-cyl[int(round(p[0]))])<2.2 for p in cc])
+    # rotate so the open run starts right after the cut
+    k0=int(np.argmax(oncut)); 
+    while oncut[k0%len(cc)]: k0+=1
+    order=[(k0+i)%len(cc) for i in range(len(cc))]
+    run=[cc[i] for i in order if not oncut[i]]
+    P=np.asarray(run,float); outline=f'M{P[0][0]:.1f},{P[0][1]:.1f}'
+    for i in range(len(P)-1):
+        p0=P[max(i-1,0)];p1=P[i];p2=P[i+1];p3=P[min(i+2,len(P)-1)]
+        c1=p1+(p2-p0)/6; c2=p2-(p3-p1)/6
+        outline+=f' C{c1[0]:.1f},{c1[1]:.1f} {c2[0]:.1f},{c2[1]:.1f} {p2[0]:.1f},{p2[1]:.1f}'
     bh=cv2.morphologyEx(lum.astype(np.float32),cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))-lum
     lines=(bh>10)&ndi.binary_erosion(m,iterations=3)
     top=np.where(m.any(1))[0].min(); lines[:top+30]=False
@@ -148,8 +160,8 @@ for side in ('L','R'):
         nails+=f'<g transform="translate({ncx:.1f} {ncy:.1f}) rotate({ang:.1f})"><ellipse rx="2.6" ry="3.6" fill="#7A2A35"/><ellipse cx="-0.8" cy="-1" rx="0.8" ry="1.3" fill="#FFFFFF" opacity="0.55"/></g>'
     xs_=np.where(m.any(0))[0]; lx,rx=(xs_.min(),xs_.max()) if side=='L' else (xs_.max(),xs_.min())
     defs=(f'<linearGradient id="hg{side}" x1="{lx}" y1="0" x2="{rx}" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F6E6DE"/><stop offset="0.55" stop-color="{SKIN}"/><stop offset="1" stop-color="{SKIN_SH}"/></linearGradient>'
-          f'<linearGradient id="hs{side}" x1="0" y1="1190" x2="0" y2="1250" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{SKIN_SH2}" stop-opacity="0.7"/><stop offset="1" stop-color="{SKIN_SH2}" stop-opacity="0"/></linearGradient>')
-    layers[f'01_hand_bare_{side}']=svg(f'<path id="hand_fill" d="{body}" fill="url(#hg{side})" stroke="{LINE_SK}" stroke-width="1.6" stroke-linejoin="round"/><path id="sleeve_shadow" d="{body}" fill="url(#hs{side})"/><path id="finger_lines" d="{crease}" fill="none" stroke="{LINE_SK}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/><g id="nails">{nails}</g>',defs)
+          f'<linearGradient id="hs{side}" x1="0" y1="1208" x2="0" y2="1250" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{SKIN_SH2}" stop-opacity="0.7"/><stop offset="1" stop-color="{SKIN_SH2}" stop-opacity="0"/></linearGradient>')
+    layers[f'01_hand_bare_{side}']=svg(f'<path id="hand_fill" d="{body}" fill="url(#hg{side})"/><path id="sleeve_shadow" d="{body}" fill="url(#hs{side})"/><path id="hand_outline" d="{outline}" fill="none" stroke="{LINE_SK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path id="finger_lines" d="{crease}" fill="none" stroke="{LINE_SK}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/><g id="nails">{nails}</g>',defs)
     print(side,'tips',[(t[0],t[1]) for t in tips],'area',int(m.sum()))
 for k,v in layers.items():
     open(f'/tmp/fig01/{k}.svg','w').write(v); print(k,len(v))

@@ -12,7 +12,7 @@ def wmap(H,W,pivot,theta_fn,dx_fn=None):
     return mx.astype(np.float32),my.astype(np.float32)
 def warp(rgba,maps):
     return cv2.remap(rgba,maps[0],maps[1],cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT,borderValue=0)
-def render(i,N=24,size=340):
+def render(i,N=24,size=340,only=None,save=True):
     a,info,st=pickle.load(open(f'/tmp/l2d/cache/st_{i:02d}.pkl','rb'))
     H,W=a.shape[:2]; x,y,w,h=info['box']; chin=info['chin']
     # crop region (head+upper body) to keep it fast
@@ -25,7 +25,7 @@ def render(i,N=24,size=340):
     chin_c=chin-cy0
     head={'얼굴','입_다문','입안','혀','윗니','입_테두리','흰자','눈동자','아랫속눈썹','윗속눈썹','감은눈','눈썹_L','눈썹_R','안경'}
     frames=[]
-    for f in range(N):
+    for f in (only if only is not None else range(N)):
         t=f/N
         th=6*math.sin(2*math.pi*t)
         sway=lambda yy: 4*math.sin(2*math.pi*t-0.9)*np.clip((yy-chin_c)/(1.5*h),0,1)
@@ -33,16 +33,19 @@ def render(i,N=24,size=340):
         blink=f in (7,8,19)
         mopen=(f//3)%4==1
         look=2.5*math.sin(2*math.pi*t*2)
-        M_head=wmap(Hc,Wc,piv,lambda yy: np.full_like(yy,th))
-        M_front=wmap(Hc,Wc,piv,lambda yy: th*np.clip(1-(yy-chin_c)/(1.5*h)*0.5,0.5,1))
-        M_back=wmap(Hc,Wc,piv,lambda yy: hairw(yy,0.2),sway)
-        M_side=wmap(Hc,Wc,piv,lambda yy: hairw(yy,0.25),sway)
+        # body transform (applied last to everything): tiny lean + breathing
         bp=(Wc/2,Hc*1.6)
         breath=1+0.008*math.sin(2*math.pi*t*2)
-        nbc=nb-cy0
-        M_neck=wmap(Hc,Wc,piv,lambda yy: th*np.clip((nbc-yy)/max(1.0,(nbc-chin_c)),0,1))
-        M_body=wmap(Hc,Wc,bp,lambda yy: np.full_like(yy,0.12*th))
+        bth=0.12*th; rel=th-bth
+        M_body=wmap(Hc,Wc,bp,lambda yy: np.full_like(yy,bth))
         M_body=(M_body[0],(M_body[1]-bp[1])/breath+bp[1])
+        nbc=nb-cy0
+        def sstep(e0,e1,yy):
+            u=np.clip((yy-e0)/max(1.0,e1-e0),0,1); return 1-(u*u*(3-2*u))
+        # relative head rotation, same pivot for head / neck / every hair layer
+        M_head=wmap(Hc,Wc,piv,lambda yy: np.full_like(yy,rel))
+        M_neck=wmap(Hc,Wc,piv,lambda yy: rel*sstep(chin_c,nbc,yy))
+        M_hair=wmap(Hc,Wc,piv,lambda yy: rel*sstep(chin_c-0.05*h,chin_c+0.75*h,yy))
         canvas=np.zeros((Hc,Wc,4),np.float32); canvas[...,:3]=(236,236,240); canvas[...,3]=255
         for nm,rgba,grp in L:
             g=grp or ''
@@ -56,14 +59,12 @@ def render(i,N=24,size=340):
                 # keep iris inside sclera
                 scl=[r for n2,r,g2 in L if n2=='흰자' and g2==grp]
                 if scl: src=src.copy(); src[...,3]=np.minimum(src[...,3],scl[0][...,3])
-            if nm in head: o=warp(src,M_head)
-            elif nm=='앞머리': o=warp(src,M_front)
-            elif nm=='목': o=warp(src,M_neck)
-            elif nm=='뒷머리': o=warp(src,M_back)
-            elif nm=='옷위_머리카락': o=warp(src,M_side)
+            if nm in head: o=warp(warp(src,M_head),M_body)
+            elif nm in ('앞머리','뒷머리','옷위_머리카락'): o=warp(warp(src,M_hair),M_body)
+            elif nm=='목': o=warp(warp(src,M_neck),M_body)
             elif nm.startswith('팔'):
-                s=1 if nm=='팔_L' else -1
-                swing=1.2*s*math.sin(2*math.pi*t+0.5)
+                s_=1 if nm=='팔_L' else -1
+                swing=1.2*s_*math.sin(2*math.pi*t+0.5)
                 ys,xs=np.where(rgba[...,3]>0)
                 if len(xs):
                     top=ys.min(); sp=(np.median(xs[ys<top+20]),top)
@@ -76,7 +77,7 @@ def render(i,N=24,size=340):
             canvas[...,:3]=canvas[...,:3]*(1-al)+o[...,:3]*al
         fr=Image.fromarray(canvas[...,:3].clip(0,255).astype(np.uint8)).resize((size,int(size*Hc/Wc)),Image.LANCZOS)
         frames.append(fr)
-    frames[0].save(f'{OUT}/motion_{i:02d}.gif',save_all=True,append_images=frames[1:],duration=80,loop=0)
+    if save: frames[0].save(f'{OUT}/motion_{i:02d}.gif',save_all=True,append_images=frames[1:],duration=80,loop=0)
     return frames
 if __name__=='__main__':
     for i in map(int,sys.argv[1:]):

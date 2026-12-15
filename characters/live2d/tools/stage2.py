@@ -182,6 +182,25 @@ def build(i):
     H,W=a.shape[:2]; x,y,w,h=info['box']
     A=info['alpha']>127; af=info['alpha']
     Ly={nm:(img.copy(),al>127) for nm,img,al in res}
+    # ---- background showing through gaps between hair strands (rembg kept it as foreground) ----
+    bgc=np.median(np.concatenate([a[:24,:24].reshape(-1,3),a[:24,-24:].reshape(-1,3)]),0)
+    near=(np.abs(a.astype(int)-bgc).max(2)<16)&A
+    hairm=Ly['back_hair'][1]|Ly['front_hair'][1]|Ly['face'][1]
+    lbg,nbg=ndi.label(near)
+    holes=np.zeros_like(A)
+    if nbg:
+        szg=ndi.sum(near,lbg,range(1,nbg+1))
+        for k in np.where(szg>=25)[0]+1:
+            comp=lbg==k
+            ring=ndi.binary_dilation(comp,iterations=3)&~comp
+            # rembg is less sure about real gaps (alpha < ~235); hair highlights / white cloth stay at ~250
+            if np.median(af[comp])<235 and (ring&(hairm|~A)).sum()>=0.75*ring.sum(): holes|=comp
+    if holes.any():   # grow into the rest of the same gap (thin strands split it into pieces)
+        grow=near&(af<245)
+        holes=ndi.binary_dilation(holes,iterations=8,mask=grow)|holes
+    if holes.any():
+        A=A&~holes; af=af.copy(); af[holes]=0; info=dict(info); info['alpha']=af
+        Ly={nm:(img,m&~holes) for nm,(img,m) in Ly.items()}
     hairB=Ly['back_hair'][1].copy()
     # true back hair (without the head-fill)
     headfill=hairB&~(A&~Ly['body'][1]&~Ly['face'][1]&~Ly['front_hair'][1]&~np.logical_or.reduce([Ly[k][1] for k in Ly if k.startswith(('eye','brow','mouth'))]+[np.zeros_like(A)]))
@@ -198,6 +217,44 @@ def build(i):
     # ---- glasses ----
     allowed=face|np.logical_or.reduce([Ly[k][1] for k in Ly if k.startswith(('eye','brow'))])
     G=glasses_mask(i,a,info,allowed)
+    # ---- clean-up: merge small stray fragments into the layer that surrounds them ----
+    def merge_fragments(masks, maxsz=600, iters=2, drop=80):
+        names=list(masks)
+        for _ in range(iters):
+            for nm in names:
+                m=masks[nm]
+                lb,n=ndi.label(m)
+                if n<=1: continue
+                sz=ndi.sum(m,lb,range(1,n+1)); big=int(np.argmax(sz))+1
+                for k in range(1,n+1):
+                    if k==big or sz[k-1]>maxsz: continue
+                    comp=lb==k
+                    ring=ndi.binary_dilation(comp,iterations=2)&~comp
+                    best=None;bc=0;tot=0
+                    for o in names:
+                        if o==nm: continue
+                        c=(ring&masks[o]).sum(); tot+=c
+                        if c>bc: best,bc=o,c
+                    own=(ring&m).sum()
+                    if best and bc>0.5*(tot+own) and bc>own:
+                        masks[nm]=masks[nm]&~comp; masks[best]=masks[best]|comp
+                    elif tot+own==0 and sz[k-1]<drop:
+                        masks[nm]=masks[nm]&~comp   # isolated speck in the background
+        return masks
+    # ---- head accessories hanging in the body layer (earrings, ribbons, feathers): body pieces above the
+    #      shoulders that are not connected to the main body mass move with the head ----
+    chin=info['chin']
+    lbb,nb_=ndi.label(body)
+    if nb_>1:
+        szb=ndi.sum(body,lbb,range(1,nb_+1)); mainb=int(np.argmax(szb))+1
+        com=ndi.center_of_mass(body,lbb,range(1,nb_+1))
+        for k in range(1,nb_+1):
+            if k==mainb: continue
+            if com[k-1][0]<chin+0.6*h and abs(com[k-1][1]-(x+w/2))<1.1*w:
+                comp=lbb==k; body&=~comp; face|=comp
+    M=merge_fragments({'back':backreal,'side':side,'body':body&~armL&~armR,'armL':armL,'armR':armR,'face':face,'front':front})
+    backreal,side,armL,armR,front,face=M['back'],M['side'],M['armL'],M['armR'],M['front'],M['face']
+    body=M['body']|armL|armR
     layers={}  # name -> (img, mask_bool for own pixels)
     # partition masks
     bodyown=body&~armL&~armR
@@ -210,13 +267,25 @@ def build(i):
     ext=ndi.binary_dilation(backreal,iterations=8)&above_b
     bmask=backreal|headfill|ext
     bimg=fill_from(bimg,backreal|headfill,ext)
+    bimg=bimg.copy(); bimg[backreal]=a[backreal]
     # body: fill under arms, side hair, face/neck, front hair (within 18px)
     bodyimg=Ly['body'][0]
-    hidden_b=(armL|armR|side)&~bodyown
+    # hair over the clothes hides body only where the body really continues under it: near the body edge or
+    # with body on both sides of the strand (otherwise the fill would stick out past the collar when hair moves)
+    def sandwiched(m,R=40):
+        f=m.astype(np.uint8); out=np.zeros_like(m)
+        for ax in (0,1):
+            lo=ndi.maximum_filter1d(f,R,axis=ax,origin=R//2-1)>0
+            hi=ndi.maximum_filter1d(f,R,axis=ax,origin=-(R//2))>0
+            out|=lo&hi
+        return out
+    side_hid=side&(ndi.binary_dilation(bodyown,iterations=4)|sandwiched(bodyown))
+    hidden_b=(armL|armR|side_hid)&~bodyown
     under=ndi.binary_dilation(bodyown,iterations=6)&(A|hidden_b)&~bodyown
     bfill=(hidden_b|under)
     bodyimg=fill_from(bodyimg,bodyown,bfill,blur=3)
-    bodymask=bodyown|bfill|(Ly['body'][1]&~bodyown)
+    bodyimg=bodyimg.copy(); bodyimg[bodyown]=a[bodyown]
+    bodymask=bodyown|bfill|(body&~bodyown)
     # arms: extend 5px under upper layers
     def ext_layer(own,img,above,k=5):
         e=ndi.binary_dilation(own,iterations=k)&above
@@ -225,7 +294,7 @@ def build(i):
     aLimg,aLm=ext_layer(armL,a,upper_of_arm); aRimg,aRm=ext_layer(armR,a,upper_of_arm)
     sideimg,sidem=ext_layer(side,a,front|face,4)
     # face: skin under front hair inside head ellipse, under glasses, under parts
-    fimg=Ly['face'][0].copy()
+    fimg=Ly['face'][0].copy(); fimg[face]=a[face]
     skin=np.array(info['skin_rgb']).astype(np.uint8)
     ell=np.zeros((H,W),np.uint8)
     cv2.ellipse(ell,(int((info['fx0']+info['fx1'])/2),int((info['ftop']+info['chin'])/2)),(int((info['fx1']-info['fx0'])/2),int((info['chin']-info['ftop'])/2*1.08)),0,0,360,1,-1)

@@ -3,6 +3,7 @@
 기존 rusports.kr(워드프레스 4.1.1)의 메뉴, 페이지, 게시판 내용을 모두 옮긴 새 디자인 시안입니다.
 
 - 바로 보기: `dist/preview.html` 한 파일만 열면 됩니다. 이미지와 스크립트가 모두 들어 있습니다.
+- 가벼운 미리보기: `dist/preview-lite.html` (약 1.1MB, 이미지 화질을 낮추고 첫 화면을 미리 그려 넣어 스크립트가 막힌 뷰어에서도 글자가 보입니다)
 - 원본 소스: `index.html`, `css/style.css`, `js/`, `img/`
 
 ## 기존 사이트 대비 반영 내역
@@ -35,6 +36,10 @@
 
 ```bash
 python3 tools/build.py
+```
+
+```bash
+python3 tools/build.py --lite && node tools/prerender.js "$PWD/dist/preview-lite.html"
 ```
 
 시설 사진 갤러리와 게시판 첨부 이미지는 아직 기존 서버(rusports.kr)에서 불러옵니다. 실제 오픈 전에 이미지 파일을 새 서버로 옮겨야 합니다.

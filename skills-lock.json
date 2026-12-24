@@ -19,6 +19,12 @@
       "skillPath": ".agents/skills/impeccable/SKILL.md",
       "computedHash": "2b16bd26632e294094da7e6d2352dce4c1efec66d3b90c88f0e059b28e2d6e04"
     },
+    "nb3-pixel-character-craft": {
+      "source": "cayden970207/nb3-pixel-character-craft",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "ed11d4e38c1f144e1365dc4347add54d4219a8fa0f8df953d6dcc6a0e1de8573"
+    },
     "ui-ux-pro-max": {
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github",

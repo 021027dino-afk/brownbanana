@@ -10,6 +10,7 @@ Claude Code 세션 구성(스킬 + 플러그인)을 보관하는 저장소입니
 | ui-ux-pro-max | nextlevelbuilder/ui-ux-pro-max-skill | 스타일·팔레트·폰트·UX 가이드 검색 DB |
 | impeccable | pbakaus/impeccable | 기존 UI 진단·비평·다듬기 |
 | canvas-design | anthropics/skills | 포스터·아트 PNG/PDF 제작 (한글 폰트 Pretendard, Noto Serif KR 추가) |
+| nb3-pixel-character-craft | cayden970207/nb3-pixel-character-craft | 도트 캐릭터·8방향 스프라이트 시트 제작 (`uv` 필요, 이미지는 Nano Banana로 생성) |
 
 출처와 해시는 `skills-lock.json`에 있습니다. 갱신: `npx skills add <저장소> --skill <이름>`
 
